@@ -833,6 +833,82 @@ body.cursor-text .cursor-ring {
   width: 16px; height: 16px;
 }
 
+/* ============================================
+   Landsat name: BHAVYA in satellite letter photos, new set daily
+   ============================================ */
+.landsat {
+  margin: 72px 0 64px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.landsat-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-mute); margin-bottom: 20px; max-width: 860px;
+}
+.landsat-eyebrow { color: var(--text-dim); }
+.landsat-row {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(6px, 1.2vw, 16px);
+  max-width: 860px;
+}
+.landsat-tile {
+  opacity: 0; transform: translateY(18px) scale(0.98);
+  transition: opacity 0.9s var(--ease-out-expo), transform 0.9s var(--ease-out-expo);
+  transition-delay: calc(var(--i) * 90ms + 150ms);
+}
+.landsat.is-visible .landsat-tile, html:not(.js-reveals) .landsat-tile { opacity: 1; transform: none; }
+.landsat-btn {
+  position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: pointer;
+  aspect-ratio: 320 / 768; border-radius: clamp(8px, 1vw, 14px); overflow: hidden;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: transform 0.5s var(--ease-out-quint), box-shadow 0.4s var(--ease-out-quint);
+}
+.landsat-btn img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transform: scale(1.04);
+  transition: transform 1.2s var(--ease-out-expo), filter 0.5s;
+}
+.landsat-btn:hover, .landsat-btn.is-active { transform: translateY(-6px); box-shadow: 0 0 0 1px var(--line-strong), 0 18px 40px -18px rgba(0,0,0,.55); }
+.landsat-btn:hover img, .landsat-btn.is-active img { transform: scale(1.12); }
+.landsat-row:hover .landsat-btn:not(:hover):not(.is-active) img { filter: saturate(0.55) brightness(0.8); }
+.landsat-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.landsat-ch {
+  position: absolute; left: 0; right: 0; bottom: 8px; text-align: center;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; color: #fff;
+  text-shadow: 0 1px 6px rgba(0,0,0,.8); opacity: 0; transition: opacity 0.3s;
+}
+.landsat-btn:hover .landsat-ch, .landsat-btn.is-active .landsat-ch { opacity: 0.9; }
+.landsat-caption {
+  margin: 20px 0 0; max-width: 640px; min-height: 3em;
+  font-size: 15px; line-height: 1.55; color: var(--text-dim);
+}
+.landsat-caption strong { display: block; color: var(--text); font-weight: 600; }
+.landsat-coords { font-family: var(--font-mono); font-size: 12px; color: var(--text-mute); }
+.landsat-hint { color: var(--text-mute); }
+.landsat-credit {
+  margin: 14px 0 0; max-width: 640px;
+  font-size: 12px; line-height: 1.5; color: var(--text-mute);
+}
+.landsat-credit a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+.landsat-credit a:hover { color: var(--accent); }
+@media (hover: none) { .landsat-row:hover .landsat-btn:not(.is-active) img { filter: none; } }
+@media (max-width: 600px) {
+  .landsat { margin: 56px 0 48px; padding-top: 32px; }
+  .landsat-caption { font-size: 14px; }
+  .landsat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .landsat-btn { aspect-ratio: 320 / 540; }
+  .landsat-head { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landsat-tile, .landsat-btn, .landsat-btn img { transition: none; }
+  .landsat-tile { opacity: 1; transform: none; }
+  .landsat-btn:hover, .landsat-btn.is-active { transform: none; }
+  .landsat-btn:hover img, .landsat-btn.is-active img { transform: scale(1.04); }
+}
+
 footer {
   padding-top: 40px;
   border-top: 1px solid var(--line);

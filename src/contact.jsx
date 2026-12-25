@@ -1,4 +1,4 @@
-/* global React, SocialLinks */
+/* global React, SocialLinks, LandsatName */
 
 const OPEN_TO = ['Freelance projects', 'Consulting'];
 
@@ -35,6 +35,8 @@ function Contact() {
         <div data-reveal>
           <SocialLinks variant="pill" />
         </div>
+
+        <LandsatName />
 
         <footer>
           <div>© 2026 Bhavya Chanana</div>
