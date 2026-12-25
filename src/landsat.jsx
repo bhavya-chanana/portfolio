@@ -35,11 +35,11 @@ function LandsatName() {
             <button
               type="button"
               className={'landsat-btn' + (active === i ? ' is-active' : '')}
-              onMouseEnter={() => setActive(i)}
-              onMouseLeave={() => setActive(null)}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setActive(i); }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') setActive(null); }}
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}
-              onClick={() => setActive(active === i ? null : i)}
+              onClick={() => setActive(i)}
               aria-label={`${l.ch}: ${l.place}${l.note ? ', ' + l.note : ''}`}
             >
               <img src={l.src} alt="" loading="lazy" decoding="async" width="320" height="768" />
