@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="claude:search" content="Prototype of Bhavya Chanana's portfolio as a marble face you carve: the name is cut into stone lit by morning sun or one candle, and scrolling carves the projects, work history, daily NASA Landsat name and contact into the stone.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bhavya Chanana, software engineer</title>
+<meta name="description" content="Bhavya Chanana, software engineer in Bengaluru. Projects, experience and how to reach me.">
+<meta name="color-scheme" content="light dark">
+<link rel="preload" href="fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  // theme before paint: saved choice, else the system's
+  (function () {
+    var t = null; try { t = localStorage.getItem('bc-light'); } catch (e) {}
+    if (t !== 'day' && t !== 'night') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+    document.documentElement.dataset.light = t;
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#work">Skip to projects</a>
+
+<canvas id="stone" aria-hidden="true"></canvas>
+
+<button id="light" class="light" type="button" aria-describedby="light-help">
+  <span class="light-glyph" aria-hidden="true"></span>
+  <span class="light-text">Night</span>
+</button>
+<p id="light-help" class="sr">Switches between morning and night light. Left and right arrow keys move the light.</p>
+
+<main id="face">
+  <header class="sec hero" data-finish="0.62" id="top">
+    <h1 class="name" data-cut data-depth="78"><span>Bhavya</span> <span>Chanana</span></h1>
+    <p class="lede" data-cut>Software engineer in Bengaluru. I build secured-credit infrastructure at Spense, and I’m open to freelance and consulting work.</p>
+    <p class="hint" data-cut data-chalk aria-hidden="true"><span class="hint-fine">Move across the stone and it comes away. Scroll, and it carves itself.</span><span class="hint-touch">Swipe sideways across the stone to cut it. Scroll, and it carves itself.</span></p>
+  </header>
+
+  <section class="sec work" id="work" aria-labelledby="work-h">
+    <h2 id="work-h" data-cut data-depth="34">Things I made</h2>
+
+    <article class="proj" id="p-fire" aria-labelledby="fire-h">
+      <div class="proj-text" data-cut>
+        <h3 id="fire-h">Fire and smoke detection <span class="yr">2025</span></h3>
+        <p>Reads a normal camera picture and a thermal one together, so it can see a fire before the smoke shows. Trained on more than 50,000 aligned pairs, with Grad-CAM to show which part of the picture it used.</p>
+        <p><a href="https://github.com/bhavya-chanana/fire-detection">Code on GitHub</a></p>
+      </div>
+      <div class="demo demo-fire" data-cut data-finish="0.92" data-paint="fire">
+        <div class="demo-stage" data-stage="fire" role="img" aria-label="Demo picture: a hillside with trees and a shed. In the heat view a hot spot shows behind the trees."></div>
+        <div class="demo-row">
+          <button type="button" class="cut-btn" id="fire-toggle" aria-pressed="false">Show the heat view</button>
+          <p class="note">Drawn for this demo. Run the chisel over the picture to look underneath.</p>
+        </div>
+        <p class="sr" id="fire-status" aria-live="polite"></p>
+      </div>
+    </article>
+
+    <article class="proj" id="p-team" aria-labelledby="team-h">
+      <div class="proj-text" data-cut>
+        <h3 id="team-h">Valorant esports team creator <span class="yr">2024</span></h3>
+        <p>An agent that drafts a balanced five-player roster for the way a team wants to play, and explains every pick.</p>
+        <p><a href="https://www.youtube.com/watch?v=ig6K2p5thWg">Watch the demo video</a></p>
+      </div>
+      <div class="demo demo-team" data-cut data-finish="0.92" data-paint="team">
+        <div class="demo-row" role="group" aria-label="Play style">
+          <button type="button" class="cut-btn" data-style="0" aria-pressed="false">Fast entry</button>
+          <button type="button" class="cut-btn" data-style="1" aria-pressed="false">Information first</button>
+          <button type="button" class="cut-btn" data-style="2" aria-pressed="false">Hold and retake</button>
+        </div>
+        <ol class="team" aria-live="polite" data-stage="team"></ol>
+        <p class="note">Demo picks, written for this page.</p>
+      </div>
+    </article>
+
+    <article class="proj" id="p-soil" aria-labelledby="soil-h">
+      <div class="proj-text" data-cut>
+        <h3 id="soil-h">knowURsoil <span class="yr">2024</span></h3>
+        <p>Soil sensor readings and Gemini together, recommending what to plant, what to feed it and what to rotate to on a small farm.</p>
+        <p><a href="https://www.youtube.com/watch?v=3tznko79Zxw">Watch the demo video</a></p>
+      </div>
+      <div class="demo demo-soil" data-cut data-finish="0.92" data-paint="soil">
+        <div class="demo-row soil-samples" role="group" aria-label="Soil reading">
+          <button type="button" class="cut-btn" data-sample="0" aria-pressed="false">pH 6.4 · N low · 28% wet</button>
+          <button type="button" class="cut-btn" data-sample="1" aria-pressed="false">pH 7.9 · N fair · 14% wet</button>
+          <button type="button" class="cut-btn" data-sample="2" aria-pressed="false">pH 5.3 · N high · 41% wet</button>
+        </div>
+        <dl class="soil-out" aria-live="polite" data-stage="soil"></dl>
+        <p class="note">Demo readings and advice, written for this page.</p>
+      </div>
+    </article>
+
+    <article class="proj" id="p-hemo" aria-labelledby="hemo-h">
+      <div class="proj-text" data-cut>
+        <h3 id="hemo-h">HemoMeter <span class="yr">2023</span></h3>
+        <p>Estimates hemoglobin from the pulse signal in a phone camera’s video. Built and checked against more than 200 clinical samples.</p>
+        <p><a href="https://github.com/bhavya-chanana/HemoMeter">Code on GitHub</a></p>
+      </div>
+      <div class="demo demo-hemo" data-cut data-finish="0.92" data-paint="hemo">
+        <div class="demo-stage" data-stage="hemo" role="img" aria-label="A sample pulse wave, drawn for this demo."></div>
+        <div class="demo-row">
+          <button type="button" class="cut-btn" id="hemo-hold">Hold to trace</button>
+          <p class="note">A sample wave drawn for this demo. Not a health reading.</p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="sec exp" id="experience" aria-labelledby="exp-h">
+    <h2 id="exp-h" data-cut data-depth="34">Where I’ve worked</h2>
+    <p class="exp-intro" data-cut>Oldest first.</p>
+    <ol class="jobs">
+      <li data-cut data-finish="0.08"><p class="when">Sep–Nov 2023</p><h3>IIIT Naya Raipur</h3><p class="role">Machine learning research intern</p><p>Research on reading hemoglobin from pulse signals.</p></li>
+      <li data-cut data-finish="0.28"><p class="when">Dec 2023–Jan 2024</p><h3>SAIL Bhilai Steel Plant</h3><p class="role">Trainee</p><p>Built an Android app.</p></li>
+      <li data-cut data-finish="0.44"><p class="when">Jun–Aug 2024</p><h3>CoffeeTree</h3><p class="role">Machine learning intern</p><p>Pulled data out of financial documents, on Azure.</p></li>
+      <li data-cut data-finish="0.62"><p class="when">Jan–Mar 2025</p><h3>Intelliod</h3><p class="role">Software engineering intern</p><p>A research assistant built on retrieval (RAG).</p></li>
+      <li data-cut data-finish="0.8"><p class="when">Mar–Nov 2025</p><h3>Hapticware Intelligence</h3><p class="role">Co-founder and CTO</p><p>RiskBrew, BoardBrew and an AI signing platform, with a team of four.</p></li>
+      <li data-cut data-finish="0.97"><p class="when">Nov 2025–now</p><h3>Spense</h3><p class="role">Software engineer</p><p>A secured credit card program with a partner bank, from the BRD to go-live.</p></li>
+    </ol>
+  </section>
+
+  <section class="sec sky" id="name" aria-labelledby="name-h">
+    <h2 id="name-h" data-cut data-depth="34">My name, from space</h2>
+    <p class="sky-intro" data-cut>Six letters found in Landsat photos of the Earth. A different set every day until 16 August 2037. <span class="sky-day"></span></p>
+    <ul class="windows" aria-label="Today’s letters"></ul>
+    <p class="window-caption" data-cut data-panel aria-live="polite"></p>
+    <p class="credit" data-cut>Letter photos: <a href="https://science.nasa.gov/mission/landsat/outreach/your-name-in-landsat/">Your Name in Landsat, NASA</a>. Landsat imagery courtesy of NASA and the U.S. Geological Survey; NASA lists NASA Earth Observatory, NASA Worldview, USGS EarthExplorer and ESA Sentinel Hub as its sources.</p>
+  </section>
+
+  <section class="sec contact" id="contact" aria-labelledby="contact-h">
+    <h2 id="contact-h" data-cut data-depth="34">Reach me</h2>
+    <p class="mail" data-cut data-depth="22"><a href="mailto:bhavyachann@gmail.com">bhavyachann@gmail.com</a></p>
+    <ul class="links" data-cut>
+      <li><a href="https://github.com/bhavya-chanana">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/bhavya-chanana">LinkedIn</a></li>
+    </ul>
+    <p class="open" data-cut>Open to freelance and consulting.</p>
+    <div class="figure-end" data-figure="end" data-cut data-chalk data-paint="study" role="img" aria-label="A charcoal study drawn on the rough stone: a bearded man in profile, a pair of dividers in his hand. Not carved yet." tabindex="0"></div>
+    <p class="fig-line" data-cut data-panel aria-live="polite">Unfinished, still in the stone.</p>
+  </section>
+
+  <footer class="foot" aria-label="Foot of the block">
+    <p class="sr">The foot of the block, on the ground of the yard.</p>
+  </footer>
+</main>
+
+<script src="js/landsat-day.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

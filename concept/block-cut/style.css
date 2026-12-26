@@ -1,0 +1,158 @@
+@font-face { font-family: "Inter Tight"; font-weight: 500; font-display: swap; src: url(fonts/inter-tight-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 600; font-display: swap; src: url(fonts/inter-tight-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --ink: #2b2723; --soft: #5d554d; --gold: #8a5d12; --ground: #d8d1c6;
+  --pad: clamp(20px, 6.2vw, 112px);
+  --body: 17px;
+  color-scheme: light;
+}
+html[data-light="night"] { --ink: #ddd4c6; --soft: #a99f92; --gold: #e0b25a; --ground: #17161a; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+html.gl { background: transparent; }
+body {
+  margin: 0; color: var(--ink);
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 3 L9 5 L27 23 L23 27 L5 9 Z' fill='%23c9ccd1' stroke='%2333302c' stroke-width='1.2'/%3E%3Cpath d='M20 20 L28 28' stroke='%236b4a2b' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") 3 3, crosshair;
+  font: 400 var(--body)/1.55 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  touch-action: pan-y pinch-zoom;
+  overflow-x: hidden;
+}
+#stone { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; display: block; z-index: 0; pointer-events: none; }
+main { position: relative; z-index: 1; }
+
+/* text is cut into the stone by the renderer; the page keeps it for reading machines, selection and find */
+html.gl main, html.gl main * { color: transparent !important; }
+html.gl main ::selection { background: rgba(214, 168, 72, .38); color: transparent; }
+html.gl main a, html.gl main button { color: transparent; }
+
+h1, h2, h3, p, ol, ul, dl { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+a { color: var(--gold); text-decoration: none; }
+html:not(.gl) a { text-decoration: underline; text-underline-offset: .18em; }
+a, button { cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid #d69a2e; outline-offset: 4px; border-radius: 4px; }
+html[data-light="night"] :focus-visible { outline-color: #f0c062; }
+
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: 12px; z-index: 10; padding: 10px 14px; background: #f3eee6; color: #2b2723; border-radius: 6px; transform: translateY(-160%); }
+.skip:focus { transform: none; }
+html.gl .skip { color: #2b2723; }
+
+.sec { position: relative; padding: 0 var(--pad); }
+
+/* opening */
+.hero { min-height: 100vh; min-height: 100svh; padding-top: clamp(136px, 15vh, 170px); padding-bottom: 12vh; display: flex; flex-direction: column; }
+.name { font: 600 clamp(66px, max(15.6vw, min(22vw, 96px)), 246px)/.84 "Inter Tight", "Inter", system-ui, sans-serif; letter-spacing: -.035em; margin-left: -.04em; }
+.name span { display: block; }
+.lede { max-width: 30em; margin-top: clamp(28px, 4.4vh, 52px); font-size: clamp(17px, 1.42vw, 21px); line-height: 1.5; }
+.hint { margin-top: auto; padding-top: 40px; font-size: 14px; color: var(--soft); max-width: 26em; }
+.hint-touch { display: none; }
+@media (hover: none) { .hint-fine { display: none; } .hint-touch { display: inline; } }
+
+/* work */
+.work { padding-top: 10vh; padding-bottom: 6vh; }
+.work > h2, .exp > h2, .sky > h2, .contact > h2 { font: 600 clamp(40px, 5.4vw, 84px)/.95 "Inter Tight", "Inter", sans-serif; letter-spacing: -.03em; }
+.proj { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 72px); align-items: start; margin-top: clamp(72px, 12vh, 140px); }
+.proj:nth-of-type(even) .proj-text { order: 2; }
+.proj h3 { font: 600 clamp(24px, 2.2vw, 32px)/1.12 "Inter Tight", "Inter", sans-serif; letter-spacing: -.015em; }
+.yr { display: block; margin-top: 8px; font: 500 15px/1.2 "Inter", sans-serif; letter-spacing: 0; color: var(--soft); }
+.proj-text p { margin-top: 16px; max-width: 30em; }
+.proj-text p:last-child { margin-top: 18px; font-weight: 500; }
+.demo { position: relative; padding: 22px; }
+.demo-stage { width: 100%; aspect-ratio: 16 / 9; }
+.demo-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 16px; }
+.demo-row:first-child { margin-top: 0; }
+.cut-btn { font: 500 15px/1.2 "Inter", sans-serif; padding: 12px 18px; min-height: 44px; border-radius: 8px; }
+html:not(.gl) .cut-btn { border: 1px solid currentColor; }
+html:not(.gl) .cut-btn[aria-pressed="true"] { background: rgba(214,168,72,.25); }
+.note { font-size: 13.5px; color: var(--soft); line-height: 1.4; max-width: 30em; }
+.demo > .note { margin-top: 14px; }
+
+.team { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }
+.team li { padding: 4px 0 0 80px; height: 64px; font-size: 15px; line-height: 1.4; }
+.team b { display: block; font-weight: 600; font-size: 15.5px; margin-bottom: 2px; }
+.soil-samples .cut-btn { font-size: 14.5px; }
+.soil-out { margin-top: 22px; height: 150px; display: grid; grid-template-columns: max-content 1fr; gap: 10px 22px; align-content: start; }
+.soil-out dt { font-weight: 600; }
+.soil-out dd { margin: 0; }
+.soil-out .empty { grid-column: 1 / -1; color: var(--soft); }
+.demo-hemo .demo-stage { aspect-ratio: 16 / 7; }
+
+/* experience */
+.exp { padding-top: 16vh; padding-bottom: 6vh; }
+.exp-intro { margin-top: 18px; color: var(--soft); }
+.jobs { margin-top: clamp(36px, 7vh, 72px); }
+.jobs li { display: grid; grid-template-columns: 11em minmax(0, 15em) minmax(0, 1fr); gap: 6px 32px; padding: 30px 0; align-items: baseline; }
+.jobs .when { color: var(--soft); font-size: 15px; grid-row: span 2; }
+.jobs h3 { font: 600 22px/1.2 "Inter Tight", "Inter", sans-serif; }
+.jobs .role { grid-column: 2; grid-row: 2; color: var(--soft); font-size: 15px; }
+.jobs li > p:last-child { grid-column: 3; grid-row: 1 / span 2; max-width: 32em; }
+
+/* name from space */
+.sky { padding-top: 18vh; padding-bottom: 4vh; }
+.sky-intro { margin-top: 18px; max-width: 34em; }
+.sky-day { color: var(--soft); }
+.windows { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(10px, 2vw, 30px); margin-top: clamp(36px, 7vh, 64px); max-width: 1080px; }
+.windows li { aspect-ratio: 5 / 12; }
+.windows button { display: block; width: 100%; height: 100%; border-radius: 3px; }
+.windows img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+html.gl .windows img { opacity: 0; }
+.window-caption { margin-top: 22px; min-height: 3.1em; max-width: 40em; }
+.credit { margin-top: 18px; font-size: 13.5px; line-height: 1.45; color: var(--soft); max-width: 44em; }
+
+/* end */
+.contact { padding-top: 18vh; padding-bottom: 8vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); column-gap: 5vw; }
+.contact > * { grid-column: 1; }
+.mail { margin-top: 34px; font: 500 clamp(24px, 3.3vw, 50px)/1.15 "Inter Tight", "Inter", sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.links { display: flex; gap: 32px; margin-top: 26px; font-size: 20px; font-weight: 500; }
+.links a { display: inline-block; padding: 6px 0; }
+.open { margin-top: 26px; }
+.slot { margin-top: 40px; font-size: 14px; color: var(--soft); max-width: 26em; }
+.figure-end { grid-column: 2; grid-row: 1 / span 7; width: 100%; height: clamp(420px, 70vh, 680px); align-self: end; border-radius: 12px; }
+.fig-line { grid-column: 2; font-size: 14px; color: var(--soft); margin-top: 14px; max-width: 31em; }
+.foot { height: 150px; }
+
+/* the light switch: a flame at night, the sun by day */
+.light { position: fixed; top: 14px; right: 14px; z-index: 5; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px 0 10px; border-radius: 22px;
+  color: #3a332b; background: rgba(246, 240, 230, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font: 500 14px/1 "Inter", sans-serif; }
+html[data-light="night"] .light { color: #f2dcb4; background: rgba(26, 22, 20, .66); }
+.light-glyph { width: 22px; height: 22px; position: relative; }
+.light-glyph::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #ffe9b3, #f0a640 70%); box-shadow: 0 0 10px rgba(255, 190, 90, .6); }
+html[data-light="night"] .light-glyph::before { inset: 2px 6px 1px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(ellipse at 50% 72%, #fff3c4, #ffb340 45%, #e2551c 85%); box-shadow: 0 0 12px rgba(255, 150, 60, .75); }
+
+@media (max-width: 860px) {
+  :root { --body: 16px; }
+  .proj { grid-template-columns: 1fr; }
+  .proj:nth-of-type(even) .proj-text { order: 0; }
+  .demo { padding: 14px; }
+  .team li { padding-left: 74px; font-size: 14.5px; height: 74px; }
+  .soil-out { height: 236px; grid-template-columns: max-content 1fr; gap: 8px 14px; }
+  .jobs li { grid-template-columns: 1fr; gap: 4px; padding: 24px 0; }
+  .jobs .when, .jobs .role, .jobs li > p:last-child { grid-column: 1; grid-row: auto; }
+  .jobs li > p:last-child { margin-top: 6px; }
+  .windows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .contact { grid-template-columns: 1fr; }
+  .figure-end { grid-column: 1; grid-row: auto; height: 380px; margin-top: 40px; }
+  .fig-line { grid-column: 1; }
+  .light-text { display: none; }
+  .light { padding: 0 11px; }
+}
+
+/* the page that isn't there */
+.lost { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; column-gap: 6vw; padding-top: 12vh; }
+.lost .column { grid-row: 1 / span 3; grid-column: 2; height: min(70vh, 620px); }
+.verse { grid-column: 1; font: 500 clamp(30px, 3.6vw, 56px)/1.1 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; max-width: 12em; align-self: end; }
+.lost-h { grid-column: 1; margin-top: 32px; font: 600 22px/1.3 Inter, sans-serif; }
+.lost-p { grid-column: 1; margin-top: 12px; font-size: 18px; font-weight: 500; }
+@media (max-width: 860px) {
+  .lost { grid-template-columns: 1fr; align-content: start; }
+  .lost .column { grid-row: auto; grid-column: 1; height: 44vh; }
+  .verse { margin-top: 28px; }
+}

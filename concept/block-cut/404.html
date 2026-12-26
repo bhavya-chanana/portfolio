@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not here, Bhavya Chanana</title>
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<script>
+  (function () {
+    var t = null; try { t = localStorage.getItem('bc-light'); } catch (e) {}
+    if (t !== 'day' && t !== 'night') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+    document.documentElement.dataset.light = t;
+  })();
+</script>
+</head>
+<body class="broken">
+<canvas id="stone" aria-hidden="true"></canvas>
+<button id="light" class="light" type="button" aria-describedby="light-help">
+  <span class="light-glyph" aria-hidden="true"></span>
+  <span class="light-text">Night</span>
+</button>
+<p id="light-help" class="sr">Switches between morning and night light.</p>
+<main id="face">
+  <header class="sec hero lost" data-finish="0.7">
+    <div class="column" data-cut data-panel data-paint="column" role="img" aria-label="A carved column, snapped across, its top lying at its foot."></div>
+    <p class="verse" data-cut lang="it" data-depth="30">Rott’è l’alta colonna e ’l verde lauro</p>
+    <h1 class="lost-h" data-cut>This page isn’t here.</h1>
+    <p class="lost-p" data-cut><a href="./" id="home">Back to the stone</a></p>
+  </header>
+  <footer class="foot" aria-label="Foot of the block"></footer>
+</main>
+<script>
+  // on a host where the site lives in a folder, the way home keeps the folder
+  (function () { var m = location.pathname.match(/^\/(portfolio|[^/]+-cut)\//); if (m) document.getElementById('home').setAttribute('href', '/' + m[1] + '/'); })();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
