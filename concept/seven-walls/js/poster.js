@@ -1,0 +1,25 @@
+import * as THREE from 'three';
+import { buildCity, buildLamps } from './city.js';
+import { buildEnv } from './env.js';
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const phone = innerWidth / innerHeight < 0.8;
+const camera = new THREE.PerspectiveCamera(+(q.get('fov') || 24), innerWidth / innerHeight, 1, 30000);
+const city = buildCity(scene, { phone });
+const env = buildEnv(renderer, scene, { phone });
+env.apply(q.get('theme') || 'day');
+const lamps = buildLamps(scene, city); lamps.set((q.get('theme')||'day')==='night'?1:0); lamps.update(1, innerHeight*Math.min(devicePixelRatio,1.75));
+const cp = (q.get('cam') || '140,40,460').split(',').map(Number);
+const tp = (q.get('tgt') || '0,30,0').split(',').map(Number);
+camera.position.set(...cp); camera.lookAt(...tp);
+renderer.render(scene, camera);
+window.__info = () => renderer.info.render;
+document.title = 'ready';
+if (q.get('dbg')) { env.state.sun.shadow.normalBias = 0; env.state.sun.shadow.bias = 0; renderer.render(scene, camera); console.log('sunpos', env.state.sun.position.toArray().map(v=>v.toFixed(1)).join(','), 'shadowmap', !!env.state.sun.shadow.map, renderer.shadowMap.enabled); }
+window.__dbg = { scene, sun: env.state.sun, renderer, camera, THREE };

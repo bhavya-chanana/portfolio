@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bhavya Chanana, software engineer</title>
+<meta name="description" content="Bhavya Chanana, software engineer in Bengaluru. Projects, record and contact, set in a city of seven walls.">
+<meta name="color-scheme" content="light dark">
+<link rel="preload" href="assets/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  (function () {
+    var d = document.documentElement; d.classList.remove('no-js'); d.classList.add('js');
+    var t = null; try { t = localStorage.getItem('sw-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+    d.dataset.theme = t;
+  })();
+</script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<a class="skip" href="#palace">Skip to contact</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="#gate" data-go="0">Bhavya Chanana</a>
+  <div class="top-r">
+    <button class="theme" type="button" aria-pressed="false"><span class="theme-ico" aria-hidden="true"></span><span class="theme-lbl">Night</span></button>
+    <a class="write" href="mailto:bhavyachann@gmail.com">Write to me</a>
+  </div>
+</header>
+
+<nav class="plan" aria-label="The walls">
+  <svg viewBox="0 0 100 100" role="presentation" focusable="false" aria-hidden="true">
+    <g class="plan-rings"></g>
+    <circle class="plan-you" r="3.2" cx="50" cy="96"></circle>
+  </svg>
+  <ol class="plan-list">
+    <li><a href="#gate" data-go="0"><span class="sw sw0"></span>White wall: the gate</a></li>
+    <li><a href="#fire" data-go="1"><span class="sw sw1"></span>Black wall: Fire &amp; Smoke Detection</a></li>
+    <li><a href="#roster" data-go="2"><span class="sw sw2"></span>Purple wall: Team Creator</a></li>
+    <li><a href="#soil" data-go="3"><span class="sw sw3"></span>Blue wall: knowURsoil</a></li>
+    <li><a href="#pulse" data-go="4"><span class="sw sw4"></span>Orange wall: HemoMeter</a></li>
+    <li><a href="#record" data-go="5"><span class="sw sw5"></span>Silver wall: record</a></li>
+    <li><a href="#treasury" data-go="6"><span class="sw sw6"></span>Gold wall: the treasury</a></li>
+    <li><a href="#palace" data-go="7"><span class="sw sw7"></span>The palace: contact</a></li>
+  </ol>
+</nav>
+
+<main>
+  <!-- 0 -->
+  <section class="stop s0" id="gate" data-stop="0">
+    <div class="layer">
+      <h1 class="pl hero-name" data-pin="sky"><span>Bhavya</span> <span>Chanana</span></h1>
+      <div class="pl hero-intro" data-pin="ground">
+        <p class="lede">Software engineer in Bengaluru. I build secured-credit infrastructure at Spense; before that I co-founded Hapticware Intelligence as its CTO.</p>
+        <p class="avail">Open to freelance and consulting. <a href="mailto:bhavyachann@gmail.com">bhavyachann@gmail.com</a></p>
+      </div>
+      <div class="pl hero-tale" data-pin="ground">
+        <p>As Herodotus tells it, Ecbatana stood on a hill inside seven rings of walls, each ring a little higher than the one outside it, so every battlement showed: white, black, purple, blue, orange, then silver and gold. Nobody has dug them up, so it may be a tale.</p>
+        <p class="cue">The work is on the walls. Scroll to walk in.</p>
+      </div>
+      <button type="button" class="pl spot" data-world="w1" data-pin="ground" aria-label="Stone lion by the road"></button>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <section class="stop s1" id="fire" data-stop="1">
+    <div class="layer">
+      <div class="pl copy" data-pin="wall">
+        <p class="kicker">Black wall · 2025</p>
+        <h2>Fire &amp; Smoke Detection</h2>
+        <p>Finds fire and smoke by fusing an ordinary camera frame with a thermal one. Trained on more than 50,000 aligned colour and thermal pairs; Grad-CAM shows which pixels the model leaned on.</p>
+        <p class="links"><a href="https://github.com/bhavya-chanana/fire-detection" rel="noopener">Code on GitHub</a></p>
+      </div>
+      <div class="pl slot slot-fire" data-pin="wall" data-panel="fire" role="img" aria-label="Demo picture: a yard at dusk with a faint haze. The thermal view shows a fire at the base of the haze."></div>
+      <div class="pl ctl ctl-fire" data-pin="wall">
+        <p class="hint"><span class="hint-p">Drag across the picture to see it through a thermal camera.</span> <span class="hint-k">Or:</span></p>
+        <div class="btns">
+          <button type="button" data-act="fire-reveal">Show the heat view</button>
+          <button type="button" data-act="fire-cam" aria-pressed="false">Where the model looked</button>
+        </div>
+        <p class="note">Demo picture, drawn for this page.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="stop s2" id="roster" data-stop="2">
+    <div class="layer">
+      <div class="pl copy" data-pin="wall">
+        <p class="kicker">Purple wall · 2024</p>
+        <h2>Valorant Esports Team Creator</h2>
+        <p>An agent that drafts a balanced five-player roster from a player pool and explains every pick.</p>
+        <p class="links"><a href="https://www.youtube.com/watch?v=ig6K2p5thWg" rel="noopener">Watch it work (video)</a></p>
+      </div>
+      <div class="pl ctl ctl-roster" data-pin="wall">
+        <p class="hint" id="style-lbl">Pick a play style:</p>
+        <div class="btns" role="group" aria-labelledby="style-lbl">
+          <button type="button" data-style="push" aria-pressed="false">Fast and loud</button>
+          <button type="button" data-style="even" aria-pressed="false">Even</button>
+          <button type="button" data-style="slow" aria-pressed="false">Slow and patient</button>
+        </div>
+      </div>
+      <div class="pl slot slot-roster" data-pin="wall" data-panel="roster" aria-hidden="true"></div>
+      <ol class="pl picks" data-pin="wall" aria-live="polite"></ol>
+      <p class="pl note note-roster" data-pin="wall">Demo roster: players and numbers are made up.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="stop s3" id="soil" data-stop="3">
+    <div class="layer">
+      <div class="pl copy" data-pin="wall">
+        <p class="kicker">Blue wall · 2024</p>
+        <h2>knowURsoil</h2>
+        <p>Takes a soil sensor's readings and asks Gemini what a small farm should plant, which fertiliser to use, and what to grow next season.</p>
+        <p class="links"><a href="https://www.youtube.com/watch?v=3tznko79Zxw" rel="noopener">Watch it work (video)</a></p>
+      </div>
+      <div class="pl ctl ctl-soil" data-pin="wall">
+        <p class="hint" id="soil-lbl">Drop a reading on the plot:</p>
+        <div class="btns samples" role="group" aria-labelledby="soil-lbl">
+          <button type="button" data-sample="0" aria-pressed="false"><b>A</b> pH 5.4 · wet · low N</button>
+          <button type="button" data-sample="1" aria-pressed="false"><b>B</b> pH 7.9 · dry · low P</button>
+          <button type="button" data-sample="2" aria-pressed="false"><b>C</b> pH 6.6 · moist · even</button>
+        </div>
+      </div>
+      <div class="pl slot slot-soil" data-pin="wall" data-panel="soil" aria-hidden="true"></div>
+      <div class="pl advice" data-pin="wall" aria-live="polite">
+        <p class="adv-empty">The plot is bare.</p>
+      </div>
+      <p class="pl note note-soil" data-pin="wall">Demo readings and answers, written for this page.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="stop s4" id="pulse" data-stop="4">
+    <div class="layer">
+      <div class="pl copy" data-pin="wall">
+        <p class="kicker">Orange wall · 2023</p>
+        <h2>HemoMeter</h2>
+        <p>Estimates haemoglobin from the PPG signal a phone camera picks up through a fingertip. Built and tested with more than 200 clinical samples.</p>
+        <p class="links"><a href="https://github.com/bhavya-chanana/HemoMeter" rel="noopener">Code on GitHub</a></p>
+      </div>
+      <div class="pl slot slot-pulse" data-pin="wall" data-panel="pulse" aria-hidden="true"></div>
+      <div class="pl ctl ctl-pulse" data-pin="wall">
+        <button type="button" class="hold" data-act="pulse-hold" aria-describedby="pulse-note">Hold to trace a sample wave</button>
+        <p class="note" id="pulse-note">A made-up sample wave for this demo. It is not a reading of anyone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="stop s5" id="record" data-stop="5">
+    <div class="layer">
+      <div class="pl copy copy-rec" data-pin="wall">
+        <p class="kicker">Silver wall</p>
+        <h2>Record</h2>
+      </div>
+      <ol class="pl rec rec-a" data-pin="wall">
+        <li><h3>Spense</h3><p class="role">Software Engineer · Nov 2025 to now</p><p>A secured credit card programme with a partner bank, from the requirements document to go-live.</p></li>
+        <li><h3>Hapticware Intelligence</h3><p class="role">Co-founder &amp; CTO · Mar to Nov 2025</p><p>RiskBrew, BoardBrew and an AI signing platform, with a team of four.</p></li>
+        <li><h3>Intelliod</h3><p class="role">SDE intern · Jan to Mar 2025</p><p>A research assistant built on retrieval (RAG).</p></li>
+      </ol>
+      <ol class="pl rec rec-b" data-pin="wall" start="4">
+        <li><h3>CoffeeTree</h3><p class="role">ML intern · Jun to Aug 2024</p><p>Pulling fields out of financial documents, on Azure.</p></li>
+        <li><h3>SAIL Bhilai Steel Plant</h3><p class="role">Trainee · Dec 2023 to Jan 2024</p><p>An Android app.</p></li>
+        <li><h3>IIIT Naya Raipur</h3><p class="role">ML research intern · Sep to Nov 2023</p><p>Research on PPG signals and haemoglobin, which became HemoMeter.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="stop s6" id="treasury" data-stop="6">
+    <div class="layer">
+      <div class="pl copy" data-pin="wall">
+        <p class="kicker">Gold wall</p>
+        <h2>The treasury</h2>
+        <p>Herodotus puts the treasuries in the innermost ring. This one keeps a name, spelled in Landsat photos of the Earth: a different set every day, India time, for 3,888 days before any set comes back.</p>
+      </div>
+      <div class="pl tiles" data-pin="wall">
+        <ol class="tile-row" aria-label="Today's letters"></ol>
+        <p class="tile-day"></p>
+      </div>
+      <p class="pl credit" data-pin="wall">Letter photos: <a href="https://science.nasa.gov/mission/landsat/outreach/your-name-in-landsat/" rel="noopener">Your Name in Landsat, NASA</a>. Landsat imagery courtesy of NASA and the U.S. Geological Survey; NASA lists NASA Earth Observatory, NASA Worldview, USGS EarthExplorer and ESA Sentinel Hub as its sources.</p>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="stop s7" id="palace" data-stop="7">
+    <div class="layer">
+      <div class="pl reach" data-pin="palace">
+        <p class="kicker">The palace</p>
+        <h2>Write to me</h2>
+        <p>I'm a software engineer at Spense in Bengaluru, and before that co-founder and CTO of Hapticware Intelligence. I take on freelance and consulting work.</p>
+        <ul class="ways">
+          <li><a class="big" href="mailto:bhavyachann@gmail.com">bhavyachann@gmail.com</a></li>
+          <li><a href="https://github.com/bhavya-chanana" rel="noopener">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/bhavya-chanana" rel="noopener">LinkedIn</a></li>
+        </ul>
+      </div>
+      <p class="pl coda" data-pin="palace">In the tale, the Medes built this city for Deioces, a village judge so trusted that people walked in from all over to have him settle their quarrels. When he stopped, everyone found out how much he had been holding together.</p>
+    </div>
+  </section>
+  <div class="tail" aria-hidden="true"></div>
+</main>
+
+<footer class="foot">
+  <p>Made with three.js. Letter photos: NASA, Your Name in Landsat. Type: Fraunces and Instrument Sans (SIL Open Font License).</p>
+</footer>
+
+<script src="landsat-day.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
