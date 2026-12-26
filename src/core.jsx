@@ -45,6 +45,11 @@ function useReveal() {
         const r = el.getBoundingClientRect();
         if (r.top < vh * 0.88 && r.bottom > 0) el.classList.add('is-visible');
       });
+      // the groove at the top of each section is cut as it comes into view
+      document.querySelectorAll('.section, .contact, .landsat').forEach((el) => {
+        if (el.classList.contains('is-in')) return;
+        if (el.getBoundingClientRect().top < vh * 0.92) el.classList.add('is-in');
+      });
     };
 
     check();
@@ -61,34 +66,6 @@ function useReveal() {
   }, []);
 }
 
-// ---------- Hero → content cinematic transition ----------
-function useHeroTransition() {
-  useEffect(() => {
-    const hero = document.querySelector('.hero');
-    if (!hero) return;
-    const inner = hero.querySelector('.hero-inner');
-    const cue = hero.querySelector('.hero-scroll-cue');
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const h = window.innerHeight || 1;
-      const p = Math.min(1, Math.max(0, window.scrollY / (h * 0.9)));
-      if (inner) {
-        inner.style.transform = `translate3d(0, ${p * -160}px, 0) scale(${1 - p * 0.14})`;
-        inner.style.opacity = String(Math.max(0, 1 - p * 1.25));
-        inner.style.filter = `blur(${(p * 14).toFixed(2)}px)`;
-      }
-      if (cue) cue.style.opacity = String(Math.max(0, 1 - p * 2.5));
-      hero.style.setProperty('--hero-p', p.toFixed(3));
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply); };
-    apply();
-    const unsub = subscribeScroll(onScroll);
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => { unsub(); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
-  }, []);
-}
-
 function useScrollSpy(ids) {
   const [active, setActive] = useState(ids[0]);
   useEffect(() => {
@@ -97,7 +74,7 @@ function useScrollSpy(ids) {
       let current = ids[0];
       for (const id of ids) {
         const el = document.getElementById(id);
-        if (el && el.offsetTop <= y) current = id;
+        if (el && el.getBoundingClientRect().top + window.scrollY <= y) current = id;
       }
       setActive(current);
     };
@@ -108,23 +85,74 @@ function useScrollSpy(ids) {
   return active;
 }
 
-// ---------- Helpers ----------
-function WordReveal({ text, delay = 0 }) {
-  const words = text.split(' ');
+// ---------- Theme ----------
+const THEME_KEY = 'bc-theme';
+function useTheme() {
+  const [theme, setThemeState] = useState(() => document.documentElement.dataset.theme || 'light');
+  useEffect(() => {
+    const html = document.documentElement;
+    const mo = new MutationObserver(() => setThemeState(html.dataset.theme));
+    mo.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+    // with no saved choice, follow the system
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSys = (e) => {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!saved) html.dataset.theme = e.matches ? 'dark' : 'light';
+    };
+    mq.addEventListener ? mq.addEventListener('change', onSys) : mq.addListener(onSys);
+    return () => { mo.disconnect(); mq.removeEventListener ? mq.removeEventListener('change', onSys) : mq.removeListener(onSys); };
+  }, []);
+  const setTheme = (t) => {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem(THEME_KEY, t); } catch (err) {}
+  };
+  return [theme, setTheme];
+}
+
+function ThemeButton() {
+  const [theme, setTheme] = useTheme();
+  const night = theme === 'dark';
+  const onKey = (e) => {
+    const step = e.shiftKey ? 0.12 : 0.04;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d || !window.CarvedStone) return;
+    // only while the stone is in view; otherwise the arrows scroll as usual
+    if (window.CarvedStone.nudge(d[0], d[1])) e.preventDefault();
+  };
   return (
     <>
-      {words.map((w, i) => (
-        <span key={i} className="word-reveal" style={{ marginRight: '0.25em' }}>
-          <span style={{ '--word-delay': `${delay + i * 60}ms` }}>{w}</span>
-        </span>
-      ))}
+      <button
+        type="button"
+        className="theme-btn"
+        onClick={() => setTheme(night ? 'light' : 'dark')}
+        onKeyDown={onKey}
+        aria-label={night ? 'Switch to morning light' : 'Switch to night light'}
+        aria-describedby="theme-help"
+      >
+        <span className="theme-glyph" aria-hidden="true"></span>
+        <span className="theme-label">{night ? 'Morning' : 'Night'}</span>
+      </button>
+      <span id="theme-help" className="sr">Switches the whole page between morning and night. On the stone, the arrow keys move the light.</span>
     </>
   );
 }
 
 // ---------- Nav ----------
+function useFloating() {
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    const check = () => setFloating(window.scrollY > 24);
+    check();
+    const unsub = subscribeScroll(check);
+    return () => unsub();
+  }, []);
+  return floating;
+}
+
 function Nav() {
   const active = useScrollSpy(['top', 'work', 'experience', 'skills', 'contact']);
+  const floating = useFloating();
   const items = [
     ['work', 'Work'],
     ['experience', 'Experience'],
@@ -134,24 +162,22 @@ function Nav() {
   const go = (id) => (e) => {
     e.preventDefault();
     const el = document.getElementById(id);
-    if (window.__lenis) window.__lenis.scrollTo(el, { offset: -40, duration: 1.4 });
+    if (!el) return;
+    if (window.__lenis) window.__lenis.scrollTo(id === 'top' ? 0 : el, { offset: 0, duration: 1.4 });
+    else if (id === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
     else el.scrollIntoView({ behavior: 'smooth' });
   };
   return (
-    <nav className="nav" aria-label="Primary">
-      <a href="#top" className="nav-mark" onClick={go('top')}>
-        BC<span>.</span>
-      </a>
+    <nav className={'nav' + (floating ? ' is-floating' : '')} aria-label="Primary">
+      <a href="#top" className="nav-mark" onClick={go('top')}>BC</a>
+      <span className="nav-sep" aria-hidden="true"></span>
       {items.map(([id, label]) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          className={active === id ? 'active' : ''}
-          onClick={go(id)}
-        >
+        <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} onClick={go(id)} aria-current={active === id ? 'true' : undefined}>
           {label}
         </a>
       ))}
+      <span className="nav-sep" aria-hidden="true"></span>
+      <ThemeButton />
     </nav>
   );
 }
@@ -191,20 +217,7 @@ const SOCIALS = [
   { id: 'mail', label: 'Email', href: 'mailto:bhavyachann@gmail.com' },
 ];
 
-function SocialLinks({ variant = 'pill' }) {
-  if (variant === 'icon') {
-    return (
-      <ul className="hero-socials" aria-label="Social links">
-        {SOCIALS.map((s) => (
-          <li key={s.id}>
-            <a className="hero-social" href={s.href} target={s.id === 'mail' ? undefined : '_blank'} rel="noopener noreferrer" aria-label={s.label} title={s.label}>
-              {SocialIcon[s.id]}
-            </a>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+function SocialLinks() {
   return (
     <div className="contact-links">
       {SOCIALS.map((s) => (
@@ -216,78 +229,7 @@ function SocialLinks({ variant = 'pill' }) {
   );
 }
 
-// ---------- Custom cursor ----------
-function Cursor() {
-  const dotRef = useRef(null);
-  const ringRef = useRef(null);
-  const pos = useRef({ x: -100, y: -100 });
-  const ring = useRef({ x: -100, y: -100 });
-
-  useEffect(() => {
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    const onMove = (e) => {
-      pos.current.x = e.clientX;
-      pos.current.y = e.clientY;
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-      }
-    };
-    let raf;
-    const loop = () => {
-      ring.current.x += (pos.current.x - ring.current.x) * 0.18;
-      ring.current.y += (pos.current.y - ring.current.y) * 0.18;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate(${ring.current.x}px, ${ring.current.y}px) translate(-50%, -50%)`;
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    const onOver = (e) => {
-      const t = e.target;
-      const isInteractive = t.closest && t.closest('a, button, [data-cursor="hover"]');
-      const isText = t.closest && t.closest('p, h1, h2, h3, [data-cursor="text"]');
-      document.body.classList.toggle('cursor-hover', !!isInteractive);
-      document.body.classList.toggle('cursor-text', !!isText && !isInteractive);
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseover', onOver);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseover', onOver);
-    };
-  }, []);
-
-  return (
-    <>
-      <div ref={ringRef} className="cursor-ring" aria-hidden="true"></div>
-      <div ref={dotRef} className="cursor-dot" aria-hidden="true"></div>
-    </>
-  );
-}
-
-// ---------- Live clock (IST) ----------
-function LiveClock() {
-  const [t, setT] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setT(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const tz = 'Asia/Kolkata';
-  const time = t.toLocaleTimeString('en-GB', { timeZone: tz, hour12: false });
-  const date = t.toLocaleDateString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: '2-digit' });
-  return (
-    <div className="hero-topbar-block" style={{ textAlign: 'right' }}>
-      <div className="hero-clock-time">{time}</div>
-      <span>IST · BLR · {date}</span>
-    </div>
-  );
-}
-
 window.Nav = Nav;
-window.WordReveal = WordReveal;
+window.ThemeButton = ThemeButton;
 window.SocialLinks = SocialLinks;
-window.Cursor = Cursor;
-window.LiveClock = LiveClock;
 window.useReveal = useReveal;
-window.useHeroTransition = useHeroTransition;

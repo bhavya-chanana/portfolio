@@ -1,16 +1,25 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-density="regular">
+<html lang="en" data-theme="light" data-density="regular">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Bhavya Chanana — Software Engineer</title>
   <meta name="description" content="Bhavya Chanana — Software Engineer & ex-CTO. Selected work, experience and stack." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // theme before first paint: a saved choice, else the system's
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('bc-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark' && t !== 'cream') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%230a0a0a'/%3E%3Ctext x='100' y='132' text-anchor='middle' fill='%23ff5c28' font-family='system-ui' font-weight='700' font-size='96'%3EBC%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%23e9e3d8'/%3E%3Ctext x='100' y='132' text-anchor='middle' fill='%231e1a16' font-family='system-ui' font-weight='700' font-size='96'%3EBC%3C/text%3E%3C/svg%3E" />
 
   <link rel="stylesheet" href="styles.css" />
 
@@ -613,6 +622,11 @@ function useReveal() {
         const r = el.getBoundingClientRect();
         if (r.top < vh * 0.88 && r.bottom > 0) el.classList.add('is-visible');
       });
+      // the groove at the top of each section is cut as it comes into view
+      document.querySelectorAll('.section, .contact, .landsat').forEach((el) => {
+        if (el.classList.contains('is-in')) return;
+        if (el.getBoundingClientRect().top < vh * 0.92) el.classList.add('is-in');
+      });
     };
 
     check();
@@ -629,34 +643,6 @@ function useReveal() {
   }, []);
 }
 
-// ---------- Hero → content cinematic transition ----------
-function useHeroTransition() {
-  useEffect(() => {
-    const hero = document.querySelector('.hero');
-    if (!hero) return;
-    const inner = hero.querySelector('.hero-inner');
-    const cue = hero.querySelector('.hero-scroll-cue');
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const h = window.innerHeight || 1;
-      const p = Math.min(1, Math.max(0, window.scrollY / (h * 0.9)));
-      if (inner) {
-        inner.style.transform = `translate3d(0, ${p * -160}px, 0) scale(${1 - p * 0.14})`;
-        inner.style.opacity = String(Math.max(0, 1 - p * 1.25));
-        inner.style.filter = `blur(${(p * 14).toFixed(2)}px)`;
-      }
-      if (cue) cue.style.opacity = String(Math.max(0, 1 - p * 2.5));
-      hero.style.setProperty('--hero-p', p.toFixed(3));
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply); };
-    apply();
-    const unsub = subscribeScroll(onScroll);
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => { unsub(); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
-  }, []);
-}
-
 function useScrollSpy(ids) {
   const [active, setActive] = useState(ids[0]);
   useEffect(() => {
@@ -665,7 +651,7 @@ function useScrollSpy(ids) {
       let current = ids[0];
       for (const id of ids) {
         const el = document.getElementById(id);
-        if (el && el.offsetTop <= y) current = id;
+        if (el && el.getBoundingClientRect().top + window.scrollY <= y) current = id;
       }
       setActive(current);
     };
@@ -676,23 +662,74 @@ function useScrollSpy(ids) {
   return active;
 }
 
-// ---------- Helpers ----------
-function WordReveal({ text, delay = 0 }) {
-  const words = text.split(' ');
+// ---------- Theme ----------
+const THEME_KEY = 'bc-theme';
+function useTheme() {
+  const [theme, setThemeState] = useState(() => document.documentElement.dataset.theme || 'light');
+  useEffect(() => {
+    const html = document.documentElement;
+    const mo = new MutationObserver(() => setThemeState(html.dataset.theme));
+    mo.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+    // with no saved choice, follow the system
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSys = (e) => {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!saved) html.dataset.theme = e.matches ? 'dark' : 'light';
+    };
+    mq.addEventListener ? mq.addEventListener('change', onSys) : mq.addListener(onSys);
+    return () => { mo.disconnect(); mq.removeEventListener ? mq.removeEventListener('change', onSys) : mq.removeListener(onSys); };
+  }, []);
+  const setTheme = (t) => {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem(THEME_KEY, t); } catch (err) {}
+  };
+  return [theme, setTheme];
+}
+
+function ThemeButton() {
+  const [theme, setTheme] = useTheme();
+  const night = theme === 'dark';
+  const onKey = (e) => {
+    const step = e.shiftKey ? 0.12 : 0.04;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d || !window.CarvedStone) return;
+    // only while the stone is in view; otherwise the arrows scroll as usual
+    if (window.CarvedStone.nudge(d[0], d[1])) e.preventDefault();
+  };
   return (
     <>
-      {words.map((w, i) => (
-        <span key={i} className="word-reveal" style={{ marginRight: '0.25em' }}>
-          <span style={{ '--word-delay': `${delay + i * 60}ms` }}>{w}</span>
-        </span>
-      ))}
+      <button
+        type="button"
+        className="theme-btn"
+        onClick={() => setTheme(night ? 'light' : 'dark')}
+        onKeyDown={onKey}
+        aria-label={night ? 'Switch to morning light' : 'Switch to night light'}
+        aria-describedby="theme-help"
+      >
+        <span className="theme-glyph" aria-hidden="true"></span>
+        <span className="theme-label">{night ? 'Morning' : 'Night'}</span>
+      </button>
+      <span id="theme-help" className="sr">Switches the whole page between morning and night. On the stone, the arrow keys move the light.</span>
     </>
   );
 }
 
 // ---------- Nav ----------
+function useFloating() {
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    const check = () => setFloating(window.scrollY > 24);
+    check();
+    const unsub = subscribeScroll(check);
+    return () => unsub();
+  }, []);
+  return floating;
+}
+
 function Nav() {
   const active = useScrollSpy(['top', 'work', 'experience', 'skills', 'contact']);
+  const floating = useFloating();
   const items = [
     ['work', 'Work'],
     ['experience', 'Experience'],
@@ -702,24 +739,22 @@ function Nav() {
   const go = (id) => (e) => {
     e.preventDefault();
     const el = document.getElementById(id);
-    if (window.__lenis) window.__lenis.scrollTo(el, { offset: -40, duration: 1.4 });
+    if (!el) return;
+    if (window.__lenis) window.__lenis.scrollTo(id === 'top' ? 0 : el, { offset: 0, duration: 1.4 });
+    else if (id === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
     else el.scrollIntoView({ behavior: 'smooth' });
   };
   return (
-    <nav className="nav" aria-label="Primary">
-      <a href="#top" className="nav-mark" onClick={go('top')}>
-        BC<span>.</span>
-      </a>
+    <nav className={'nav' + (floating ? ' is-floating' : '')} aria-label="Primary">
+      <a href="#top" className="nav-mark" onClick={go('top')}>BC</a>
+      <span className="nav-sep" aria-hidden="true"></span>
       {items.map(([id, label]) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          className={active === id ? 'active' : ''}
-          onClick={go(id)}
-        >
+        <a key={id} href={`#${id}`} className={active === id ? 'active' : ''} onClick={go(id)} aria-current={active === id ? 'true' : undefined}>
           {label}
         </a>
       ))}
+      <span className="nav-sep" aria-hidden="true"></span>
+      <ThemeButton />
     </nav>
   );
 }
@@ -759,20 +794,7 @@ const SOCIALS = [
   { id: 'mail', label: 'Email', href: 'mailto:bhavyachann@gmail.com' },
 ];
 
-function SocialLinks({ variant = 'pill' }) {
-  if (variant === 'icon') {
-    return (
-      <ul className="hero-socials" aria-label="Social links">
-        {SOCIALS.map((s) => (
-          <li key={s.id}>
-            <a className="hero-social" href={s.href} target={s.id === 'mail' ? undefined : '_blank'} rel="noopener noreferrer" aria-label={s.label} title={s.label}>
-              {SocialIcon[s.id]}
-            </a>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+function SocialLinks() {
   return (
     <div className="contact-links">
       {SOCIALS.map((s) => (
@@ -784,140 +806,10 @@ function SocialLinks({ variant = 'pill' }) {
   );
 }
 
-// ---------- Custom cursor ----------
-function Cursor() {
-  const dotRef = useRef(null);
-  const ringRef = useRef(null);
-  const pos = useRef({ x: -100, y: -100 });
-  const ring = useRef({ x: -100, y: -100 });
-
-  useEffect(() => {
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    const onMove = (e) => {
-      pos.current.x = e.clientX;
-      pos.current.y = e.clientY;
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-      }
-    };
-    let raf;
-    const loop = () => {
-      ring.current.x += (pos.current.x - ring.current.x) * 0.18;
-      ring.current.y += (pos.current.y - ring.current.y) * 0.18;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate(${ring.current.x}px, ${ring.current.y}px) translate(-50%, -50%)`;
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    const onOver = (e) => {
-      const t = e.target;
-      const isInteractive = t.closest && t.closest('a, button, [data-cursor="hover"]');
-      const isText = t.closest && t.closest('p, h1, h2, h3, [data-cursor="text"]');
-      document.body.classList.toggle('cursor-hover', !!isInteractive);
-      document.body.classList.toggle('cursor-text', !!isText && !isInteractive);
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseover', onOver);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseover', onOver);
-    };
-  }, []);
-
-  return (
-    <>
-      <div ref={ringRef} className="cursor-ring" aria-hidden="true"></div>
-      <div ref={dotRef} className="cursor-dot" aria-hidden="true"></div>
-    </>
-  );
-}
-
-// ---------- Live clock (IST) ----------
-function LiveClock() {
-  const [t, setT] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setT(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const tz = 'Asia/Kolkata';
-  const time = t.toLocaleTimeString('en-GB', { timeZone: tz, hour12: false });
-  const date = t.toLocaleDateString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: '2-digit' });
-  return (
-    <div className="hero-topbar-block" style={{ textAlign: 'right' }}>
-      <div className="hero-clock-time">{time}</div>
-      <span>IST · BLR · {date}</span>
-    </div>
-  );
-}
-
 window.Nav = Nav;
-window.WordReveal = WordReveal;
+window.ThemeButton = ThemeButton;
 window.SocialLinks = SocialLinks;
-window.Cursor = Cursor;
-window.LiveClock = LiveClock;
 window.useReveal = useReveal;
-window.useHeroTransition = useHeroTransition;
-
-</script>
-  <script type="text/babel" data-src="src/hero.jsx">
-/* global React, SocialLinks, LiveClock */
-
-function Hero() {
-  return (
-    <section id="top" className="hero">
-      <div className="container hero-inner">
-
-        {/* Top bar — left: status, right: live clock */}
-        <div className="hero-topbar" data-reveal style={{ '--reveal-delay': '0ms' }}>
-          <div className="hero-topbar-block">
-            <strong>Bhavya Chanana</strong>
-            <span>Portfolio · 2026</span>
-          </div>
-          <div className="hero-topbar-block" style={{ textAlign: 'center' }}>
-            <strong>Bengaluru, IN</strong>
-            <span>12.97°N · 77.59°E</span>
-          </div>
-          <LiveClock />
-        </div>
-
-        {/* Availability */}
-        <div className="hero-avail" data-reveal style={{ '--reveal-delay': '150ms' }}>
-          <span className="dot" aria-hidden="true"></span>
-          Open to freelance <span className="sep">·</span> consulting <span className="sep">·</span> full-time
-        </div>
-
-        {/* Name — v2-style line slide-up */}
-        <h1 className="hero-name" data-reveal aria-label="Bhavya Chanana">
-          <span className="hero-name-line"><span>Bhavya</span></span>
-          <span className="hero-name-line"><span>Chanana<em className="punct">.</em></span></span>
-        </h1>
-
-        <div data-reveal style={{ '--reveal-delay': '500ms', maxWidth: '700px' }}>
-          <p style={{ fontSize: 'clamp(16px, 1.35vw, 19px)', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-            Software engineer with a soft spot for shipping. Currently engineering
-            secured-credit infrastructure at <span style={{ color: 'var(--text)' }}>Spense</span>. Previously
-            co-founded and led engineering at <span style={{ color: 'var(--text)' }}>Hapticware Intelligence</span>,
-            building agentic AI tooling for risk and onboarding workflows.
-          </p>
-        </div>
-
-        <div data-reveal style={{ '--reveal-delay': '700ms' }}>
-          <SocialLinks variant="icon" />
-        </div>
-
-      </div>
-
-      <div className="hero-scroll-cue" aria-hidden="true">
-        Scroll
-        <div className="hero-scroll-cue-line"></div>
-      </div>
-    </section>
-  );
-}
-
-window.Hero = Hero;
 
 </script>
   <script type="text/babel" data-src="src/work.jsx">
@@ -928,7 +820,7 @@ const PROJECTS = [
     num: '01',
     year: '2025',
     name: 'Fire & Smoke Detection',
-    desc: 'RGB–thermal fusion model trained on 50K+ aligned pairs with 4-channel input adaptation. 99% detection accuracy with Grad-CAM explainability.',
+    desc: 'RGB–thermal fusion model trained on 50K+ aligned pairs with 4-channel input adaptation and Grad-CAM explainability.',
     tech: ['MobileNetV3', 'PyTorch', 'Grad-CAM', 'Computer Vision'],
     href: 'https://github.com/bhavya-chanana/fire-detection',
   },
@@ -1383,44 +1275,24 @@ window.Contact = Contact;
 
 </script>
   <script type="text/babel" data-src="src/app.jsx">
-/* global React, ReactDOM, useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakToggle,
-   Nav, Hero, Work, Experience, Skills, Contact, useReveal, useHeroTransition, Cursor */
+/* global React, ReactDOM, useTweaks, TweaksPanel, TweakSection, TweakRadio,
+   Nav, Work, Experience, Skills, Contact, useReveal */
 const { useEffect, useRef } = React;
 
+// The theme lives on <html data-theme> (set before first paint from a saved choice or the system)
+// and is changed by the theme button in the nav. The stone at the top reads the same attribute.
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-  "theme": "dark",
-  "accent": "#ff5c28",
-  "fontDisplay": "Bricolage Grotesque",
   "density": "regular",
-  "scrollStyle": "apple",
-  "showCue": true
+  "scrollStyle": "apple"
 }/*EDITMODE-END*/;
-
-const FONT_STACKS = {
-  "Bricolage Grotesque": "'Bricolage Grotesque', 'Inter Tight', system-ui, sans-serif",
-  "Inter Tight": "'Inter Tight', system-ui, sans-serif",
-  "Geist": "'Geist', system-ui, sans-serif",
-  "Space Grotesk": "'Space Grotesk', system-ui, sans-serif",
-};
 
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const lenisRef = useRef(null);
 
-  // Apply tweaks to <html> attrs + CSS vars
   useEffect(() => {
-    const html = document.documentElement;
-    html.dataset.theme = t.theme;
-    html.dataset.density = t.density;
-    html.style.setProperty('--accent', t.accent);
-    // Re-derive accent-soft
-    const hex = t.accent.replace('#', '');
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    html.style.setProperty('--accent-soft', `rgba(${r}, ${g}, ${b}, 0.12)`);
-    html.style.setProperty('--font-display', FONT_STACKS[t.fontDisplay] || FONT_STACKS["Bricolage Grotesque"]);
-  }, [t.theme, t.accent, t.fontDisplay, t.density]);
+    document.documentElement.dataset.density = t.density;
+  }, [t.density]);
 
   // Lenis smooth scroll
   useEffect(() => {
@@ -1432,7 +1304,7 @@ function App() {
     if (!window.Lenis) return;
     if (lenisRef.current) return;
     const lenis = new window.Lenis({
-      duration: 1.35,
+      duration: 1.2,
       easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
       smoothWheel: true,
       wheelMultiplier: 1,
@@ -1449,52 +1321,20 @@ function App() {
 
   // Reveal observer
   useReveal();
-  // Hero → content cinematic transition
-  useHeroTransition();
 
-  // Re-run reveal when tweaks change (so new content gets observed)
-  useEffect(() => {
-    // toggle cue display
-    document.documentElement.style.setProperty('--cue-display', t.showCue ? 'flex' : 'none');
-  }, [t.showCue]);
+  const navRoot = document.getElementById('nav-root');
 
   return (
     <>
-      <Cursor />
-      <Nav />
-      <main>
-        <Hero />
-        <div className="stage">
-          <Work />
-          <Experience />
-          <Skills />
-          <Contact />
-        </div>
+      {navRoot ? ReactDOM.createPortal(<Nav />, navRoot) : <Nav />}
+      <main className="stage">
+        <Work />
+        <Experience />
+        <Skills />
+        <Contact />
       </main>
 
       <TweaksPanel title="Tweaks">
-        <TweakSection label="Theme" />
-        <TweakRadio
-          label="Mode"
-          value={t.theme}
-          options={['dark', 'light', 'cream']}
-          onChange={(v) => setTweak('theme', v)}
-        />
-        <TweakColor
-          label="Accent"
-          value={t.accent}
-          options={['#ff5c28', '#5b8def', '#7cff6b', '#e7e5df', '#ff3b8b']}
-          onChange={(v) => setTweak('accent', v)}
-        />
-
-        <TweakSection label="Typography" />
-        <TweakRadio
-          label="Display font"
-          value={t.fontDisplay}
-          options={['Bricolage Grotesque', 'Inter Tight', 'Space Grotesk']}
-          onChange={(v) => setTweak('fontDisplay', v)}
-        />
-
         <TweakSection label="Layout" />
         <TweakRadio
           label="Density"
@@ -1510,11 +1350,6 @@ function App() {
           options={['apple', 'native']}
           onChange={(v) => setTweak('scrollStyle', v)}
         />
-        <TweakToggle
-          label="Scroll cue in hero"
-          value={t.showCue}
-          onChange={(v) => setTweak('showCue', v)}
-        />
       </TweaksPanel>
     </>
   );
@@ -1526,13 +1361,1716 @@ root.render(<App />);
 </script>
 </head>
 <body>
-  <div id="root"></div>
+  <a class="skip" href="#work">Skip to work</a>
+  <div id="nav-root"></div>
+
+  <div class="page">
+    <header id="top" class="hero" data-stone="hero" data-finish="0.62">
+      <canvas class="stone" aria-hidden="true"></canvas>
+      <div class="hero-face">
+        <h1 class="hero-name" data-cut><span>Bhavya</span> <span>Chanana</span></h1>
+        <p class="hero-lede" data-cut>Software engineer in Bengaluru. I build secured-credit infrastructure at Spense, and I’m open to freelance and consulting work.</p>
+        <p class="hero-hint" data-cut data-chalk data-hint aria-hidden="true"><span class="hint-fine">Move across the stone and it comes away.</span><span class="hint-touch">Swipe sideways across the stone to cut it.</span></p>
+      </div>
+    </header>
+    <div id="root"></div>
+  </div>
+
+  <script data-src="src/stone/gl.js">
+/* Small WebGL2 helpers for the carved stone. */
+(function (K) {
+  K.program = function (gl, vs, fs, name) {
+    const mk = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(s);
+        throw new Error((name || '') + ': ' + log);
+      }
+      return s;
+    };
+    const p = gl.createProgram();
+    gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error((name || '') + ' link: ' + gl.getProgramInfoLog(p));
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const info = gl.getActiveUniform(p, i);
+      u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name);
+    }
+    return { p, u };
+  };
+
+  K.texture = function (gl, w, h, opts) {
+    opts = opts || {};
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    const filter = opts.nearest ? gl.NEAREST : gl.LINEAR;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, opts.mips ? gl.LINEAR_MIPMAP_LINEAR : filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    const wrap = opts.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, opts.data || null);
+    return t;
+  };
+
+  K.target = function (gl, w, h, opts) {
+    const tex = K.texture(gl, w, h, opts);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex, fb, w, h };
+  };
+
+  K.freeTarget = function (gl, t) {
+    if (!t) return;
+    gl.deleteFramebuffer(t.fb);
+    gl.deleteTexture(t.tex);
+  };
+
+  K.arrayTexture = function (gl, w, h, layers) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, w, h, layers);
+    return t;
+  };
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/shaders.js">
+/* GLSL for the carved stone. */
+(function (K) {
+K.FULL_VS = `#version 300 es
+layout(location=0) in vec2 aPos;
+void main(){ gl_Position = vec4(aPos, 0., 1.); }`;
+
+const SUNP = `
+uniform vec4 uShade;
+float sunPatch(vec2 p, vec3 sun){
+  vec2 dir = normalize(vec2(.58, 1.));
+  float u = dot(p, dir) + sun.x * 90. + sun.y * 60.;
+  float v = dot(p, vec2(-dir.y, dir.x));
+  u += 10. * sin(v / 240.);
+  float a = smoothstep(uShade.x - 40., uShade.x + 40., u) * (1. - smoothstep(uShade.y - 60., uShade.y + 60., u));
+  float b = smoothstep(uShade.z - 50., uShade.z + 50., u) * (1. - smoothstep(uShade.w - 60., uShade.w + 60., u));
+  return 1. - max(a, b);
+}
+`;
+const HASH = `
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+`;
+
+// Tileable stone noise: R big chipped scallops, G small pits, B fbm, A crystal grain.
+K.BAKE_FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform float uSize;
+${HASH}
+float vnoise(vec2 p, float per){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
+  float a = hash12(mod(i, per)), b = hash12(mod(i + vec2(1,0), per)), c = hash12(mod(i + vec2(0,1), per)), d = hash12(mod(i + vec2(1,1), per));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }
+float fbm(vec2 p, float per){ float s = 0., a = .5; for (int i = 0; i < 6; i++){ s += a * vnoise(p, per); p *= 2.; per *= 2.; a *= .5; } return s; }
+float scallop(vec2 p, float per){ vec2 i = floor(p), f = fract(p); float m = 1e9;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(x, y); vec2 c = mod(i + g, per); vec2 r = hash22(c);
+    vec2 d = g + r - f;
+    // flakes of different sizes, tilted, some nearly flat
+    vec2 tilt = (hash22(c + 5.7) - .5) * 1.4;
+    float k = .25 + 1.4 * pow(hash12(c + 7.1), 2.);
+    float h = dot(d, d) * k + dot(d, tilt) * .35 + .3 * hash12(c + 3.3);
+    m = min(m, h); }
+  return m; }
+void main(){
+  vec2 uv = gl_FragCoord.xy / uSize;
+  vec2 w = vec2(fbm(uv * 8. + 3.1, 8.), fbm(uv * 8. + 9.7, 8.)) - .5;
+  float big = min(scallop(uv * 7. + w * 1.4, 7.) * 1.1, scallop(uv * 19. + w * 2.6, 19.) * .9 + .12);
+  float pock = scallop(uv * 48. + w * 3., 48.);
+  float fine = fbm(uv * 12., 12.);
+  float crystal = hash12(mod(floor(uv * 640.), 640.));
+  o = vec4(clamp(big * 1.25, 0., 1.), clamp(pock * 1.4, 0., 1.), fine, crystal);
+}`;
+
+// A chisel bite, stamped into the carve map. A = depth removed (added), RGB = direction (cos2t, sin2t) and finish (blended over).
+K.STAMP_VS = `#version 300 es
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec4 aA; // x, y, angle, length
+layout(location=2) in vec4 aB; // width, strength, finish, seed
+uniform vec2 uCarveSize; uniform float uCarveK;
+out vec2 vQ; out vec4 vB; out float vAng;
+void main(){
+  float c = cos(aA.z), s = sin(aA.z);
+  vec2 local = aCorner * vec2(aA.w, aB.x) * .5 * 1.25;
+  vec2 world = aA.xy + vec2(c * local.x - s * local.y, s * local.x + c * local.y);
+  vec2 uv = world * uCarveK / uCarveSize;
+  gl_Position = vec4(uv * 2. - 1., 0., 1.);
+  vQ = aCorner * 1.25; vB = aB; vAng = aA.z;
+}`;
+K.STAMP_FS = `#version 300 es
+precision highp float;
+in vec2 vQ; in vec4 vB; in float vAng;
+out vec4 o;
+${HASH}
+void main(){
+  vec2 q = vQ;
+  float an = atan(q.y, q.x);
+  float edge = .86 + .1 * sin(an * 3. + vB.w * 40.) + .05 * sin(an * 7. + vB.w * 90.);
+  float d = length(q) / edge;
+  // the bite is deeper at its head (the end the chisel stops at)
+  float head = .75 + .25 * smoothstep(-1., 1., q.x);
+  float a = vB.y * (1. - smoothstep(.25, 1., d)) * head;
+  if (a <= .002) discard;
+  o = vec4(cos(2. * vAng) * .5 + .5, sin(2. * vAng) * .5 + .5, vB.z, a);
+}`;
+
+// Copies an old carve map into a resized one.
+K.COPY_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc; uniform vec2 uDst;
+out vec4 o;
+void main(){ o = texture(uSrc, gl_FragCoord.xy / uDst); }`;
+
+K.STONE_FS = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+out vec4 o;
+uniform vec2 uRes, uView, uPage;
+uniform float uScroll, uTime, uNight, uFlameOn, uDust;
+uniform sampler2D uNoise, uCarve;
+uniform vec2 uCarveSize; uniform float uCarveK;
+uniform sampler2DArray uTiles; uniform float uTileH; uniform ivec4 uSlot[16];
+uniform vec3 uSun, uFlame;
+uniform vec4 uDamage, uPatch;
+uniform float uEdgeTop, uGround;
+uniform int uSteps;
+uniform vec4 uReg[8]; uniform vec4 uRegP[8]; uniform int uRegN;
+${HASH}
+${SUNP}
+
+const mat2 ROT = mat2(.8, -.6, .6, .8);
+float patchK(vec2 p){
+  if (uPatch.z <= 0. || p.x < uPatch.x || p.y < uPatch.y || p.x > uPatch.x + uPatch.z || p.y > uPatch.y + uPatch.w) return 0.;
+  vec2 l = (p - uPatch.xy) / uPatch.zw;
+  float d = length((l - .5) * 2.) + (texture(uNoise, p / 260.).b - .5) * .25;
+  return 1. - smoothstep(.62, .92, d);
+}
+vec4 carveAt(vec2 p){
+  vec4 cv = texture(uCarve, p * uCarveK / uCarveSize);
+  float k = patchK(p);
+  return k > 0. ? mix(cv, vec4(cos(1.8) * .5 + .5, sin(1.8) * .5 + .5, .4, .26), k) : cv;
+}
+vec4 tileAt(vec2 p){
+  float fi = floor(p.y / uTileH); int ti = int(fi);
+  if (ti < 0 || ti > 63) return vec4(0., .5, 0., 1.);
+  int s = uSlot[ti >> 2][ti & 3];
+  if (s < 0) return vec4(0., .5, 0., 1.);
+  return texture(uTiles, vec3(p.x / uPage.x, (p.y - fi * uTileH) / uTileH, float(s)));
+}
+float skin(vec2 p){
+  vec4 a = texture(uNoise, p / 1400.); vec4 b = texture(uNoise, ROT * p / 3300. + .31);
+  return a.r * .55 + b.r * .3 + (a.b - .5) * .7 + (b.b - .5) * .5 + a.g * .05;
+}
+float damage(vec2 p){
+  if (uDamage.z <= 0.) return 0.;
+  vec2 c = uDamage.xy + uDamage.zw * .5; vec2 q = p - c;
+  float a = -.42; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
+  vec4 n = texture(uNoise, p / 300.);
+  vec2 e = q / (uDamage.zw * vec2(.5, .2));
+  float d = length(e) + (n.b - .5) * .55 + (n.r - .4) * .25;
+  float gouge = -(1. - smoothstep(.62, 1., d)) * (16. + n.g * 6.);
+  // a row of drill holes left by the earlier hand
+  float holes = 0.;
+  for (int i = 0; i < 2; i++){
+    vec2 hc = c + (i == 0 ? vec2(-uDamage.z * .3, uDamage.w * .42) : vec2(uDamage.z * .05, uDamage.w * .5));
+    float r = length(p - hc) + (n.r - .5) * 3.;
+    holes = min(holes, -(1. - smoothstep(4., 9., r)) * 7.);
+  }
+  return min(gouge, holes);
+}
+// regions of the face: charcoal drawn on the rough stone shows before any cut
+float regionMod(vec2 p, float g, out float inkMul){
+  inkMul = 1.;
+  for (int i = 0; i < 8; i++){
+    if (i >= uRegN) break;
+    vec4 r = uReg[i]; vec4 q = uRegP[i];
+    if (p.x < r.x || p.y < r.y || p.x > r.x + r.z || p.y > r.y + r.w) continue;
+    if (int(q.x + .5) == 5) inkMul = 1000.;
+  }
+  return g;
+}
+float contentH(vec2 p, vec4 t, float rev, out float inkMul){
+  float g = (t.g - .5) * 40. * (1. - patchK(p));
+  g = regionMod(p, g, inkMul);
+  return g * rev;
+}
+float footEdge(vec2 p){ float t = smoothstep(uGround - 14., uGround, p.y); return -t * t * 12.; }
+float coarseH(vec2 p){
+  vec4 cv = carveAt(p); vec4 t = tileAt(p);
+  float c = cv.a; float rem = 1. - smoothstep(0., .6, c);
+  float rev = smoothstep(.2, .55, c);
+  float im;
+  return 6.5 * rem * (.3 + .7 * skin(p)) + contentH(p, t, rev, im) + damage(p) + footEdge(p);
+}
+float grooves(vec2 p, float ang, float sp){
+  vec2 d = vec2(cos(ang), sin(ang)); float u = dot(p, vec2(-d.y, d.x)); float v = dot(p, d);
+  // short strokes: each run of grooves starts and stops, offset from its neighbours
+  float lane = floor(u / (sp * 5.));
+  float seg = v / (sp * 9.) + hash12(vec2(lane, floor(ang * 7.))) * 7.;
+  float cell = floor(seg);
+  float along = fract(seg);
+  float run = smoothstep(0., .18, along) * (1. - smoothstep(.75, 1., along));
+  float w = (u + hash12(vec2(lane, cell)) * sp) / sp + (texture(uNoise, vec2(v * .0011, u * .0004)).b - .5) * .35;
+  float s = abs(fract(w) - .5) * 2.;
+  return mix(.5, smoothstep(.0, 1., s), run);
+}
+float tool(vec2 p, vec4 cv){
+  float c = cv.a; if (c < .02) return 0.;
+  vec2 de = cv.rg * 2. - 1.; float mag = clamp(length(de) * 1.4, 0., 1.);
+  float th = atan(de.y, de.x) * .5;
+  float bins = 10.; float tq = th / 3.14159 * bins; float t0 = floor(tq); float fr = tq - t0;
+  float a0 = t0 / bins * 3.14159, a1 = (t0 + 1.) / bins * 3.14159;
+  float f = cv.b;
+  float claw = smoothstep(.12, .26, f) * (1. - smoothstep(.42, .56, f));
+  float flt = smoothstep(.42, .56, f) * (1. - smoothstep(.72, .84, f));
+  float rasp = smoothstep(.7, .8, f) * (1. - smoothstep(.9, .99, f));
+  float g0 = claw * grooves(p, a0, 7.5) * 1.6 + flt * grooves(p, a0, 19.) * .7 + rasp * grooves(p, a0, 3.) * .18;
+  float g1 = claw * grooves(p, a1, 7.5) * 1.6 + flt * grooves(p, a1, 19.) * .7 + rasp * grooves(p, a1, 3.) * .18;
+  float pock = (1. - smoothstep(.1, .24, f)) * ((1. - texture(uNoise, p / 1100.).g) * 3.4 + (1. - texture(uNoise, p / 530.).g) * 1.3);
+  return ((g0 * (1. - fr) + g1 * fr) * mag + pock) * smoothstep(.05, .35, c);
+}
+float fullH(vec2 p, out vec4 cvO, out vec4 tO, out float inkMul, out float figIn){
+  vec4 cv = carveAt(p); vec4 t = tileAt(p);
+  float c = cv.a; float rem = 1. - smoothstep(0., .6, c);
+  float rev = smoothstep(.2, .55, c);
+  float sk = skin(p);
+  float pits = texture(uNoise, p / 700. + .5).g;
+  figIn = 0.;
+  float h = 6.5 * rem * (.3 + .7 * sk) + pits * 1.2 * rem * rem
+          + contentH(p, t, rev, inkMul) + damage(p) + tool(p, cv) + footEdge(p);
+  cvO = cv; tO = t;
+  return h;
+}
+float shadowDir(vec2 p, float h0, vec3 L){
+  vec2 d = normalize(L.xy); float slope = L.z / max(length(L.xy), .05);
+  float res = 1., t = 1.6;
+  for (int i = 0; i < 16; i++){
+    if (i >= uSteps) break;
+    float dh = coarseH(p + d * t) - (h0 + t * slope);
+    res = min(res, 1. - clamp(dh / (.16 * t + .5), 0., 1.));
+    t += i < 9 ? 2.4 : t * .45;
+  }
+  return res;
+}
+float shadowPoint(vec2 p, float h0, vec3 F){
+  vec2 dv = F.xy - p; float dist = length(dv); vec2 d = dv / max(dist, 1.);
+  float slope = (F.z - h0) / max(dist, 1.);
+  float res = 1., t = 1.6;
+  for (int i = 0; i < 16; i++){
+    if (i >= uSteps || t > dist) break;
+    float dh = coarseH(p + d * t) - (h0 + t * slope);
+    res = min(res, 1. - clamp(dh / (.16 * t + .5), 0., 1.));
+    t += i < 9 ? 2.4 : t * .45;
+  }
+  return res;
+}
+vec3 marble(vec2 p){
+  vec2 q = p / 1100.;
+  float w = texture(uNoise, q * .61).b * 2.2 + texture(uNoise, q * 1.7 + .3).b * .9 + texture(uNoise, p / 380.).b * .35;
+  float v = abs(sin((q.x * 1.0 + q.y * 2.4 + w * 1.7) * 3.6));
+  float vein = 1. - smoothstep(0., .09, v);
+  float v2 = abs(sin((-q.x * 1.8 + q.y * .7 + w * 2.6) * 6.3));
+  float vein2 = (1. - smoothstep(0., .12, v2)) * .6;
+  float cloud = texture(uNoise, p / 1900. + .2).b;
+  float vein3 = 1. - smoothstep(0., .22, v);
+  vec3 c = vec3(.93, .915, .89) * (.95 + cloud * .1);
+  c = mix(c, vec3(.52, .54, .58), clamp(vein * .6 + vein2 * .32 + vein3 * .12 + (cloud - .5) * .1, 0., 1.));
+  return c;
+}
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+
+void main(){
+  vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes * uView;
+  vec2 p = sp + vec2(0., uScroll);
+  vec3 col;
+  // above the block: the yard by morning, the workshop by night
+  float edge = uEdgeTop + (texture(uNoise, vec2(p.x / 1300., .37)).b - .5) * 34. + (texture(uNoise, vec2(p.x / 210., .71)).r - .4) * 10.;
+  if (p.y < edge){
+    float y = clamp(p.y / max(edge, 1.), 0., 1.);
+    vec3 day = mix(vec3(.93, .89, .80), vec3(.99, .95, .86), y) + (texture(uNoise, p / 900.).b - .5) * .03;
+    vec3 night = mix(vec3(.035, .03, .035), vec3(.07, .055, .05), y);
+    col = mix(day, night, uNight);
+    o = vec4(col, 1.); return;
+  }
+  // a little marble dust lying at the foot of the stone
+  if (uDust > .001){
+    float cx = uPage.x * .5;
+    float pw = 30. + 70. * uDust;
+    float dx = (p.x - cx) / pw;
+    float prof = exp(-dx * dx);
+    float ph = prof * (6. + 22. * uDust) * (.85 + .3 * texture(uNoise, vec2(p.x / 40., .3)).b);
+    float up = uGround - p.y;
+    if (up < ph){
+      float grain = texture(uNoise, p / 9.).a;
+      vec3 dust = vec3(.95, .94, .91) * (.84 + .16 * smoothstep(-1., 1., -dx)) * (.92 + .1 * grain);
+      float crest = smoothstep(0., 6., ph - up);
+      vec3 dayD = dust * (vec3(1., .88, .72) * 1.3 * sunPatch(p, uSun) * (.6 + .4 * crest) + vec3(.82, .8, .78) * (.55 + .2 * crest));
+      float fd = length(vec2(p.x - uFlame.x, (p.y - uFlame.y) * 1.4));
+      vec3 nightD = dust * (vec3(1., .55, .22) * 2.6 * uFlameOn / (1. + fd * fd / 90000.) * (.6 + .4 * crest) + vec3(.25, .3, .45) * .14);
+      col = aces(mix(dayD, nightD, uNight));
+      o = vec4(pow(col, vec3(1. / 2.2)), 1.); return;
+    }
+  }
+
+  float e = .8;
+  vec4 cv, tl, cvx, tlx, cvy, tly; float im, imx, imy, fin, finx, finy;
+  float h0 = fullH(p, cv, tl, im, fin);
+  float hx = fullH(p + vec2(e, 0.), cvx, tlx, imx, finx);
+  float hy = fullH(p + vec2(0., e), cvy, tly, imy, finy);
+  vec3 n = normalize(vec3(-(hx - h0) / e, -(hy - h0) / e, 1.));
+
+  float c = cv.a, f = cv.b;
+  float rev = smoothstep(.2, .55, c);
+  float dmg = damage(p);
+  float fresh = smoothstep(.03, .3, c) * (1. - smoothstep(-2., -7., dmg)) * mix(1., .12, patchK(p));
+  vec3 alb = marble(p);
+  float sk = skin(p);
+  vec3 weath = mix(alb, vec3(.9, .88, .85), .8) * vec3(.70, .655, .57);
+  float cav = clamp((.55 - sk) * 1.5, 0., 1.);
+  weath *= 1. - cav * .3;
+  float grime = texture(uNoise, p / 2300. + .4).b;
+  weath *= .94 + .08 * smoothstep(.3, .7, grime);
+  float stain = smoothstep(.55, .78, texture(uNoise, p / 1500. + .7).b);
+  weath = mix(weath, weath * vec3(1.02, .86, .7), stain * .45);
+  float grey = smoothstep(.5, .75, texture(uNoise, ROT * p / 900. + .2).b);
+  
+  weath = mix(weath, weath * .62, (1. - smoothstep(-3., -12., -dmg)) * 0.);
+  if (dmg < -1.) weath *= mix(1., .7, smoothstep(-1., -14., dmg));
+  vec3 base = mix(weath, alb, fresh);
+  float chalk = im > 100. ? 1. : 0.;
+  if (chalk > .5) im = 1.;
+  float ink = smoothstep(.04, .55, tl.r) * (chalk > .5 ? 0. : rev) * im;
+  float coal = chalk * smoothstep(.1, .5, tl.r) * (1. - rev) * smoothstep(.15, .45, sk + (texture(uNoise, p / 9.).b - .5) * .4);
+  float gild = clamp(tl.b * rev * im, 0., 1.);
+  // hovering a gilded thing brightens it
+  float hov = 0.;
+  vec3 inkC = mix(vec3(.05, .045, .04), vec3(.035, .03, .028), uNight);
+  base = mix(base, inkC, ink * .93);
+  base = mix(base, vec3(.08, .075, .075), coal * .92);
+  vec3 gold = vec3(.98, .72, .30);
+  base = mix(base, vec3(.15, .102, .036) * (1. + .6 * hov), gild);
+  // depth occlusion in cuts and pits
+  float depth = -min((tl.g - .5) * 40. * rev, 0.);
+  float ao = clamp(1. - depth * .07, .32, 1.) * (1. - cav * .25 * (1. - fresh));
+  if (dmg < -1.) ao *= mix(1., .55, smoothstep(-2., -16., dmg));
+
+  float polish = smoothstep(.82, 1., f) * fresh;
+  vec3 V = vec3(0., 0., 1.);
+  float wrap = .32;
+  // crystal sparkle in fresh-cut marble
+  float crystal = texture(uNoise, p / 512.).a;
+  float spark = smoothstep(.965, 1., crystal) * fresh * (1. - ink);
+
+  vec3 dayC = vec3(0.), nightC = vec3(0.);
+  if (uNight < .999){
+    vec3 L = uSun;
+    float ndl = dot(n, L);
+    float diff = clamp((ndl + wrap) / (1. + wrap), 0., 1.);
+    float sh = shadowDir(p, h0 + 1.1, L);
+      vec3 H = normalize(L + V);
+    float nh = max(dot(n, H), 0.);
+    float spec = pow(nh, mix(10., 64., polish)) * mix(.035, .28, polish) * (1. - ink);
+    spec += gild * (pow(nh, 18.) * .22 + pow(nh, 40.) * 1.2) * (1. + hov);
+    spec += spark * pow(nh, 6.) * 1.2;
+    float sunAmt = sunPatch(p, uSun);
+    vec3 sunC = vec3(1., .84, .64) * 2.1 * sunAmt;
+    vec3 skyC = vec3(.66, .7, .82) * mix(.62, .3, sunAmt);
+    float sky = clamp(.42 + .58 * dot(n, normalize(vec3(-.15, -.55, .82))), 0., 1.) * ao;
+    // light passes under the stone a little: warm the half-lit edges
+    vec3 sss = vec3(1., .78, .6) * .16 * smoothstep(-.3, .25, ndl) * (1. - smoothstep(.25, .7, ndl)) * fresh;
+    dayC = base * (sunC * diff * sh * mix(.6, 1., ao) + skyC * sky + vec3(.55, .45, .35) * .06) + sunC * spec * sh + sss * sunC * .4;
+  }
+  if (uNight > .001){
+    vec3 F = uFlame;
+    vec3 toF = F - vec3(p, h0); float dist = length(toF); vec3 Lf = toF / dist;
+    float att = uFlameOn / (1. + dist * dist / (340. * 340.));
+    float diffF = clamp((dot(n, Lf) + wrap) / (1. + wrap), 0., 1.);
+    float shF = att > .02 ? shadowPoint(p, h0 + 1.1, F) : 1.;
+    vec3 Hf = normalize(Lf + V); float nh = max(dot(n, Hf), 0.);
+    float spec = pow(nh, mix(10., 64., polish)) * mix(.04, .3, polish) * (1. - ink) + gild * pow(nh, 24.) * (1.6 + hov) + spark * pow(nh, 5.) * 1.4;
+    vec3 flameC = vec3(1., .52, .2) * 4.2;
+    vec3 Lm = normalize(vec3(.55, -.45, .7));
+    vec3 moonC = vec3(.34, .44, .74) * .2;
+    float moon = clamp(dot(n, Lm) * .7 + .3, 0., 1.) * ao;
+    nightC = base * (flameC * att * diffF * shF * mix(.75, 1., ao) + moonC * moon) + flameC * att * spec * shF;
+  }
+  col = mix(dayC, nightC, uNight);
+  col = mix(col, col * .3, clamp(ink + gild, 0., 1.) * .85);
+
+  float pk = patchK(p);
+  if (pk > 0.){
+    float soft = pk;
+    float mark = smoothstep(.008, .016, .5 - tl.g);
+    vec3 L = mix(uSun, normalize(uFlame - vec3(p, 0.)), uNight);
+    vec3 Hh = normalize(L + V);
+    float g = pow(max(dot(normalize(mix(vec3(.6194, -.2428, .7466), vec3(.537, .143, .831), uNight)), Hh), 0.), mix(400., 200., uNight));
+    float lightAmt = mix(1., uFlameOn / (1. + pow(length(p - uFlame.xy) / 380., 2.)), uNight);
+    float sheen = g * soft * lightAmt * (.8 + .2 * n.z);
+    vec3 sc = mix(vec3(1., .92, .78), vec3(1., .66, .34), uNight);
+    col += sc * sheen * .55 * (1. - mark);
+    col *= 1. - mark * sheen * .45;
+  }
+  col = aces(col * 1.0);
+  col = pow(col, vec3(1. / 2.2));
+  o = vec4(col, 1.);
+}`;
+
+// Final pass: the stone, light in the air, the flame.
+K.COMP_FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform sampler2D uStone, uNoise;
+uniform vec2 uRes, uView;
+uniform float uScroll, uTime, uNight, uFlicker, uFlameOn;
+uniform vec2 uFlameS; // flame, screen css
+uniform vec3 uSun;
+${SUNP}
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec3 col = texture(uStone, uv).rgb;
+  vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes * uView;
+  // morning: the air in the sun is full of fine dust
+  if (uNight < .999){
+    float lit = sunPatch(sp + vec2(0., uScroll), uSun);
+    float n = texture(uNoise, sp / 1400. + vec2(uTime * .006, 0.)).b;
+    col += vec3(1., .85, .6) * lit * (.035 + .03 * n) * (1. - uNight);
+    col = mix(col, col * vec3(.97, .99, 1.04), (1. - lit) * (1. - uNight) * .6);
+  }
+  if (uNight > .001){
+    float fd = length((sp - uFlameS) / vec2(1., 1.25));
+    float glow = exp(-fd / 60.) * .35 + exp(-fd / 220.) * .12;
+    col *= mix(1., uFlicker, exp(-fd / 500.) * uNight);
+    col += vec3(1., .55, .2) * glow * uNight * uFlameOn;
+  }
+  // a quiet vignette, like an eye adjusting at close range
+  vec2 q = uv - .5;
+  col *= 1. - dot(q, q) * mix(.22, .5, uNight);
+  o = vec4(col, 1.);
+}`;
+
+// Chips, dust and motes: instanced quads in page space.
+K.PART_VS = `#version 300 es
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec4 aP; // x, y (page), size, rotation
+layout(location=2) in vec4 aQ; // kind (0 chip, 1 dust, 2 mote, 3 flame), alpha, seed, tilt
+uniform vec2 uView; uniform float uScroll;
+out vec2 vQ; out vec4 vD; out vec2 vS;
+void main(){
+  float c = cos(aP.w), s = sin(aP.w);
+  vec2 l = aCorner * aP.z;
+  if (aQ.x > 2.5) l.y *= 1.6;
+  vec2 w = aP.xy + vec2(c * l.x - s * l.y, s * l.x + c * l.y);
+  vec2 sp = w - vec2(0., uScroll);
+  gl_Position = vec4(sp.x / uView.x * 2. - 1., 1. - sp.y / uView.y * 2., 0., 1.);
+  vQ = aCorner; vD = aQ; vS = sp;
+}`;
+K.PART_FS = `#version 300 es
+precision highp float;
+in vec2 vQ; in vec4 vD; in vec2 vS;
+out vec4 o;
+uniform float uNight, uFlameOn, uTime;
+uniform vec2 uFlameS; uniform vec3 uSun; uniform vec2 uView; uniform float uScroll;
+${HASH}
+${SUNP}
+void main(){
+  float kind = vD.x;
+  vec3 sunC = vec3(1., .88, .7);
+  float fl = uFlameOn / (1. + pow(length(vS - uFlameS) / 300., 2.));
+  vec3 lightC = mix(sunC * 1.05, vec3(1., .6, .28) * (.25 + 1.6 * fl), uNight);
+  if (kind < .5){
+    // a chip of marble: an irregular flake catching the light as it turns
+    vec2 q = vQ;
+    float a = atan(q.y, q.x); float r = length(q);
+    float k = .55 + .35 * hash12(vec2(floor((a + 3.2) * 1.3), vD.z));
+    if (r > k) discard;
+    float facet = .5 + .5 * sin(vD.w + floor((a + 3.2) * 1.3) * 2.1);
+    vec3 c = vec3(.97, .96, .94) * mix(vec3(.62, .66, .74), lightC * 1.25, facet);
+    c *= 1. - .25 * smoothstep(k * .6, k, r);
+    o = vec4(c, vD.y);
+  } else if (kind < 1.5){
+    float r = length(vQ);
+    float a = (1. - smoothstep(.2, 1., r)) * vD.y;
+    o = vec4(vec3(.97, .95, .92) * mix(vec3(.8), lightC, .7), a * .5);
+  } else if (kind < 2.5){
+    float r = length(vQ);
+    float a = (1. - smoothstep(0., 1., r)) * vD.y;
+    // motes show where the sun crosses the air, or near the flame
+    float s = sunPatch(vS + vec2(0., uScroll), uSun);
+    float vis = mix(s, fl * 1.4, uNight);
+    o = vec4(lightC * 1.2, a * vis);
+  } else {
+    // the flame
+    vec2 q = vQ;
+    float y = .5 - q.y * .5;
+    float w = (1. - y) * .55 + .08;
+    float wob = sin(uTime * 9. + y * 5.) * .06 * (1. - y);
+    float d = abs(q.x - wob) / max(w * (1. - pow(1. - y, 3.)) + .02, .01);
+    float body = (1. - smoothstep(.6, 1., d)) * smoothstep(1.02, .7, y) * smoothstep(0., .18, y);
+    vec3 c = mix(vec3(1., .95, .75), vec3(1., .5, .12), smoothstep(.3, 1., y));
+    c = mix(c, vec3(.4, .5, 1.), (1. - smoothstep(0., .25, y)) * .6);
+    o = vec4(c * 1.2, body * vD.y);
+  }
+}`;
+
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/stone.js">
+/* The renderer: one canvas, one WebGL2 context. */
+(function (K) {
+
+const MAX_STAMPS = 4096;
+const TILE_H = 1024;
+K.TILE_H = TILE_H;
+const SLOTS = 5;
+
+class Stone {
+  constructor(canvas) {
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+    if (!gl) throw new Error('no webgl2');
+    this.gl = gl;
+    this.canvas = canvas;
+    this.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    // fullscreen triangle
+    this.tri = gl.createVertexArray();
+    gl.bindVertexArray(this.tri);
+    const tb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, tb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    this.pBake = this.prog(K.FULL_VS, K.BAKE_FS, 'bake');
+    this.pCopy = this.prog(K.FULL_VS, K.COPY_FS, 'copy');
+    this.pStone = this.prog(K.FULL_VS, K.STONE_FS, 'stone');
+    this.pComp = this.prog(K.FULL_VS, K.COMP_FS, 'comp');
+    this.pStamp = this.prog(K.STAMP_VS, K.STAMP_FS, 'stamp');
+    this.pPart = this.prog(K.PART_VS, K.PART_FS, 'part');
+
+    // instanced quad geometry
+    const quad = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+    const mkInst = (names, stride, max) => {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const qb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+      gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ARRAY_BUFFER, max * stride * 4, gl.DYNAMIC_DRAW);
+      for (let i = 0; i < names.length; i++) {
+        gl.enableVertexAttribArray(i + 1);
+        gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, stride * 4, i * 16);
+        gl.vertexAttribDivisor(i + 1, 1);
+      }
+      gl.bindVertexArray(null);
+      return { vao, ib };
+    };
+    this.stampGeo = mkInst(['aA', 'aB'], 8, MAX_STAMPS);
+    this.stampData = new Float32Array(MAX_STAMPS * 8);
+    this.stampN = 0;
+    this.partGeo = mkInst(['aP', 'aQ'], 8, 1024);
+    this.partData = new Float32Array(1024 * 8);
+
+    // noise
+    this.noise = K.target(gl, 1024, 1024, { repeat: true, mips: true });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.noise.fb);
+    gl.viewport(0, 0, 1024, 1024);
+    gl.useProgram(this.pBake.p);
+    gl.uniform1f(this.pBake.u.uSize, 1024);
+    this.drawTri();
+    gl.bindTexture(gl.TEXTURE_2D, this.noise.tex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+
+    this.slots = new Int32Array(64).fill(-1);
+    this.slotOwner = new Int32Array(SLOTS).fill(-1);
+    this.slotUsed = new Float64Array(SLOTS);
+    this.tiles = null;
+    this.carve = null;
+    this.stoneRT = null;
+    this.pageW = 0; this.pageH = 0;
+  }
+
+  prog(vs, fs, name) { return K.program(this.gl, vs, fs, name); }
+
+  drawTri() {
+    const gl = this.gl;
+    gl.bindVertexArray(this.tri);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  resize(viewW, viewH, scale) {
+    const gl = this.gl;
+    const w = Math.max(1, Math.round(viewW * scale)), h = Math.max(1, Math.round(viewH * scale));
+    this.viewW = viewW; this.viewH = viewH; this.scale = scale;
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w; this.canvas.height = h;
+    }
+    if (!this.stoneRT || this.stoneRT.w !== w || this.stoneRT.h !== h) {
+      K.freeTarget(gl, this.stoneRT);
+      this.stoneRT = K.target(gl, w, h);
+    }
+  }
+
+  setPage(pageW, pageH, tileScale) {
+    const gl = this.gl;
+    const k = Math.min(0.5, 4096 / pageH, 2048 / pageW, this.maxTex / pageH);
+    const cw = Math.ceil(pageW * k), ch = Math.ceil(pageH * k);
+    const old = this.carve;
+    const fresh = K.target(gl, cw, ch);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fresh.fb);
+    gl.viewport(0, 0, cw, ch);
+    gl.clearColor(0.5, 0.5, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (old) {
+      gl.useProgram(this.pCopy.p);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, old.tex);
+      gl.uniform1i(this.pCopy.u.uSrc, 0);
+      gl.uniform2f(this.pCopy.u.uDst, cw, ch);
+      this.drawTri();
+      K.freeTarget(gl, old);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.carve = fresh;
+    this.carveK = k;
+    const widthChanged = pageW !== this.pageW;
+    this.pageW = pageW; this.pageH = pageH;
+    if (widthChanged || !this.tiles || tileScale !== this.tileScale) {
+      if (this.tiles) gl.deleteTexture(this.tiles);
+      this.tileScale = tileScale;
+      this.tileW = Math.min(this.maxTex, Math.ceil(pageW * tileScale));
+      this.tileHpx = Math.min(this.maxTex, Math.ceil(TILE_H * tileScale));
+      this.tiles = K.arrayTexture(gl, this.tileW, this.tileHpx, SLOTS);
+      this.slots.fill(-1); this.slotOwner.fill(-1);
+    }
+  }
+
+  dropTiles() { this.slots.fill(-1); this.slotOwner.fill(-1); }
+
+  hasTile(k) { return this.slots[k] >= 0; }
+
+  touchTile(k, now) { const s = this.slots[k]; if (s >= 0) this.slotUsed[s] = now; }
+
+  uploadTile(k, canvas, now, keep) {
+    const gl = this.gl;
+    let s = this.slots[k];
+    if (s < 0) {
+      // free slot, or least recently used that isn't needed now
+      let best = -1, bestT = Infinity;
+      for (let i = 0; i < SLOTS; i++) {
+        if (this.slotOwner[i] < 0) { best = i; break; }
+        if (keep && keep.has(this.slotOwner[i])) continue;
+        if (this.slotUsed[i] < bestT) { bestT = this.slotUsed[i]; best = i; }
+      }
+      if (best < 0) return false;
+      if (this.slotOwner[best] >= 0) this.slots[this.slotOwner[best]] = -1;
+      s = best;
+      this.slotOwner[s] = k;
+      this.slots[k] = s;
+    }
+    this.slotUsed[s] = now;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tiles);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, s, Math.min(canvas.width, this.tileW), Math.min(canvas.height, this.tileHpx), 1, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    return true;
+  }
+
+  stamp(x, y, ang, len, wid, str, fin, seed) {
+    if (this.stampN >= MAX_STAMPS) this.flushStamps();
+    const d = this.stampData, i = this.stampN * 8;
+    d[i] = x; d[i + 1] = y; d[i + 2] = ang; d[i + 3] = len;
+    d[i + 4] = wid; d[i + 5] = str; d[i + 6] = fin; d[i + 7] = seed;
+    this.stampN++;
+  }
+
+  flushStamps() {
+    if (!this.stampN || !this.carve) { this.stampN = 0; return false; }
+    const gl = this.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.carve.fb);
+    gl.viewport(0, 0, this.carve.w, this.carve.h);
+    gl.useProgram(this.pStamp.p);
+    gl.uniform2f(this.pStamp.u.uCarveSize, this.carve.w, this.carve.h);
+    gl.uniform1f(this.pStamp.u.uCarveK, this.carveK);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+    gl.bindVertexArray(this.stampGeo.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.stampGeo.ib);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.stampData, 0, this.stampN * 8);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.stampN);
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.stampN = 0;
+    return true;
+  }
+
+  renderStone(st) {
+    const gl = this.gl, u = this.pStone.u;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.stoneRT.fb);
+    gl.viewport(0, 0, this.stoneRT.w, this.stoneRT.h);
+    gl.useProgram(this.pStone.p);
+    gl.uniform2f(u.uRes, this.stoneRT.w, this.stoneRT.h);
+    gl.uniform2f(u.uView, this.viewW, this.viewH);
+    gl.uniform2f(u.uPage, this.pageW, this.pageH);
+    gl.uniform1f(u.uScroll, st.scroll);
+    gl.uniform1f(u.uTime, st.time);
+    gl.uniform1f(u.uNight, st.night);
+    gl.uniform1f(u.uFlameOn, st.flameOn);
+    gl.uniform1f(u.uDust, st.dust);
+    gl.uniform3fv(u.uSun, st.sun);
+    gl.uniform4fv(u.uShade, st.shade);
+    gl.uniform3fv(u.uFlame, st.flame);
+    gl.uniform4fv(u.uDamage, st.damage);
+    gl.uniform4fv(u.uPatch, st.patch);
+    gl.uniform1f(u.uEdgeTop, st.edgeTop);
+    gl.uniform1f(u.uGround, st.ground);
+    gl.uniform1i(u.uSteps, st.steps);
+    gl.uniform2f(u.uCarveSize, this.carve.w, this.carve.h);
+    gl.uniform1f(u.uCarveK, this.carveK);
+    gl.uniform1f(u.uTileH, TILE_H);
+    gl.uniform4iv(u.uSlot, this.slots);
+    gl.uniform1i(u.uRegN, st.regN);
+    if (st.regN) { gl.uniform4fv(u.uReg, st.reg); gl.uniform4fv(u.uRegP, st.regP); }
+    const bindT = (unit, target, tex, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, tex); gl.uniform1i(loc, unit); };
+    bindT(0, gl.TEXTURE_2D, this.noise.tex, u.uNoise);
+    bindT(1, gl.TEXTURE_2D, this.carve.tex, u.uCarve);
+    bindT(2, gl.TEXTURE_2D_ARRAY, this.tiles, u.uTiles);
+    this.drawTri();
+  }
+
+  composite(st, parts, nParts) {
+    const gl = this.gl, u = this.pComp.u;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    // only the part of the face that isn't covered by the page needs drawing
+    const visH = st.visible ? Math.min(this.canvas.height, Math.ceil((st.visible + 140) * this.scale)) : this.canvas.height;
+    if (visH < this.canvas.height) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, this.canvas.height - visH, this.canvas.width, visH); }
+    gl.useProgram(this.pComp.p);
+    gl.uniform2f(u.uRes, this.canvas.width, this.canvas.height);
+    gl.uniform2f(u.uView, this.viewW, this.viewH);
+    gl.uniform1f(u.uScroll, st.scroll);
+    gl.uniform1f(u.uTime, st.time);
+    gl.uniform1f(u.uNight, st.night);
+    gl.uniform1f(u.uFlicker, st.flicker);
+    gl.uniform1f(u.uFlameOn, st.flameOn);
+    gl.uniform2f(u.uFlameS, st.flameS[0], st.flameS[1]);
+    gl.uniform3fv(u.uSun, st.sun);
+    gl.uniform4fv(u.uShade, st.shade);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.stoneRT.tex); gl.uniform1i(u.uStone, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noise.tex); gl.uniform1i(u.uNoise, 1);
+    this.drawTri();
+    if (nParts) {
+      const p = this.pPart.u;
+      gl.useProgram(this.pPart.p);
+      gl.uniform2f(p.uView, this.viewW, this.viewH);
+      gl.uniform1f(p.uScroll, st.scroll);
+      gl.uniform1f(p.uNight, st.night);
+      gl.uniform1f(p.uFlameOn, st.flameOn);
+      gl.uniform1f(p.uTime, st.time);
+      gl.uniform2f(p.uFlameS, st.flameS[0], st.flameS[1]);
+      gl.uniform3fv(p.uSun, st.sun);
+      gl.uniform4fv(p.uShade, st.shade);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(this.partGeo.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.partGeo.ib);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, parts, 0, nParts * 8);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nParts);
+      gl.disable(gl.BLEND);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+  }
+}
+
+K.Stone = Stone;
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/raster.js">
+/* Reads the laid-out face and draws what is to be cut into tile images.
+   Channels of a tile: R = ink in the letters, G = height (128 = the finished face), B = gold leaf. */
+(function (K) {
+  const OFF = 30000;
+  K.OFF = OFF;
+
+  function fontOf(cs) {
+    return `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  }
+
+  // a rectangle in the face's own coordinates (relative to its root element)
+  K.localRect = function (el, root) {
+    const r = el.getBoundingClientRect();
+    const o = root.getBoundingClientRect();
+    return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+  };
+
+  class Raster {
+    constructor(root) {
+      this.root = root;
+      this.items = [];
+      this.blocks = [];
+      this.ascCache = new Map();
+      this.final = document.createElement('canvas');
+      this.height = document.createElement('canvas');
+      this.fctx = this.final.getContext('2d');
+      this.hctx = this.height.getContext('2d');
+      this.measureCtx = document.createElement('canvas').getContext('2d');
+    }
+
+    ascent(font) {
+      let a = this.ascCache.get(font);
+      if (a === undefined) {
+        const c = this.measureCtx;
+        c.font = font;
+        const m = c.measureText('Hg');
+        a = m.fontBoundingBoxAscent || m.actualBoundingBoxAscent * 1.1 || parseFloat(font) * 0.8;
+        this.ascCache.set(font, a);
+      }
+      return a;
+    }
+
+    measure() {
+      const o = this.root.getBoundingClientRect();
+      const ox = o.left, oy = o.top;
+      const items = [];
+      const blocks = [];
+      const range = document.createRange();
+      for (const el of this.root.querySelectorAll('[data-cut]')) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const fin = el.closest('[data-finish]');
+        const bi = blocks.length;
+        blocks.push({
+          el, x: r.left - ox, y: r.top - oy, w: r.width, h: r.height,
+          finish: fin ? parseFloat(fin.dataset.finish) : 0.6,
+          panel: !!(el.dataset.paint || el.hasAttribute('data-panel')),
+          chalk: el.hasAttribute('data-chalk'),
+        });
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) => {
+            const p = n.parentElement;
+            if (!p || !n.data.trim()) return NodeFilter.FILTER_REJECT;
+            if (p.closest('[data-cut]') !== el) return NodeFilter.FILTER_REJECT;
+            if (p.closest('.sr, [data-nocut]')) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          },
+        });
+        let node;
+        while ((node = walker.nextNode())) {
+          const p = node.parentElement;
+          const cs = getComputedStyle(p);
+          if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+          const font = fontOf(cs);
+          const size = parseFloat(cs.fontSize);
+          const display = size > 40;
+          const depth = display ? Math.min(118, size * 0.48) : Math.max(5, Math.min(40, size * 0.36));
+          const blur = display ? size * 0.012 : Math.max(0.5, size * 0.036);
+          const gild = !!p.closest('a, button');
+          const soft = !!p.closest('[data-soft]');
+          const ls = cs.letterSpacing;
+          const perChar = ls && ls !== 'normal' && parseFloat(ls) !== 0;
+          const asc = this.ascent(font);
+          const text = node.data;
+          const re = perChar ? /\S/g : /\S+/g;
+          let m;
+          while ((m = re.exec(text))) {
+            range.setStart(node, m.index);
+            range.setEnd(node, m.index + m[0].length);
+            const rects = range.getClientRects();
+            if (!rects.length) continue;
+            const rr = rects[0];
+            if (!rr.width) continue;
+            items.push({ k: 't', t: m[0], x: rr.left - ox, y: rr.top - oy, w: rr.width, h: rr.height, font, asc, depth, blur, gild, soft, b: bi, size, display });
+          }
+        }
+        if (el.dataset.paint) {
+          items.push({ k: 'p', name: el.dataset.paint, el, x: r.left - ox, y: r.top - oy, w: r.width, h: r.height });
+        }
+      }
+      this.items = items;
+      this.blocks = blocks;
+      return { items, blocks };
+    }
+
+    // draw tile k (face y from k*tileH) at ts texels per css px
+    drawTile(k, pageW, tileH, ts, state) {
+      const W = Math.ceil(pageW * ts), H = Math.ceil(tileH * ts);
+      const f = this.final, hc = this.height;
+      if (f.width !== W || f.height !== H) { f.width = W; f.height = H; hc.width = W; hc.height = H; }
+      const fx = this.fctx, hx = this.hctx;
+      const top = k * tileH, bot = top + tileH;
+      fx.setTransform(1, 0, 0, 1, 0, 0);
+      fx.globalCompositeOperation = 'source-over';
+      fx.fillStyle = '#000';
+      fx.fillRect(0, 0, W, H);
+      hx.setTransform(1, 0, 0, 1, 0, 0);
+      hx.globalCompositeOperation = 'source-over';
+      hx.shadowColor = 'transparent';
+      hx.fillStyle = 'rgb(128,128,128)';
+      hx.fillRect(0, 0, W, H);
+      fx.setTransform(ts, 0, 0, ts, 0, -top * ts);
+      hx.setTransform(ts, 0, 0, ts, 0, -top * ts);
+      fx.globalCompositeOperation = 'lighter';
+      fx.textBaseline = 'alphabetic';
+      hx.textBaseline = 'alphabetic';
+
+      const pad = 60;
+      for (const it of this.items) {
+        if (it.y + it.h + pad < top || it.y - pad > bot) continue;
+        if (it.k === 't') {
+          const by = it.y + it.asc;
+          fx.font = it.font;
+          fx.fillStyle = it.gild ? '#0000ff' : (it.display ? '#000000' : it.soft ? '#a80000' : '#ff0000');
+          fx.fillText(it.t, it.x, by);
+          hx.font = it.font;
+          // a V-shaped cut: a crisp rim and a deeper middle, from layered blurs multiplied together
+          hx.globalCompositeOperation = 'multiply';
+          hx.shadowOffsetX = OFF;
+          hx.shadowOffsetY = 0;
+          hx.fillStyle = '#000';
+          const layers = it.display ? [[0.5, 0.3], [0.3, 1.4], [0.2, 3.0]] : [[1, 1]];
+          for (const [part, bm] of layers) {
+            const g = Math.round(255 * (1 - (it.depth * part) / 128));
+            hx.shadowColor = `rgb(${g},${g},${g})`;
+            hx.shadowBlur = Math.max(0.5, it.blur * bm * ts * 2);
+            hx.fillText(it.t, it.x - OFF / ts, by);
+          }
+          hx.globalCompositeOperation = 'source-over';
+        } else if (it.k === 'p') {
+          const fn = K.painters[it.name];
+          if (fn) {
+            hx.shadowColor = 'transparent';
+            fn({ fx, hx, ts, OFF, item: it, state });
+          }
+        }
+      }
+      hx.shadowColor = 'transparent';
+      hx.setTransform(1, 0, 0, 1, 0, 0);
+      hx.globalCompositeOperation = 'multiply';
+      hx.fillStyle = '#00ff00';
+      hx.fillRect(0, 0, W, H);
+      hx.globalCompositeOperation = 'source-over';
+      fx.setTransform(1, 0, 0, 1, 0, 0);
+      fx.globalCompositeOperation = 'lighter';
+      fx.drawImage(hc, 0, 0);
+      fx.globalCompositeOperation = 'source-over';
+      return f;
+    }
+  }
+
+  K.Raster = Raster;
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/painters.js">
+/* Reliefs drawn into the height channel. Grey 128 is the finished face; darker is cut in, lighter stands proud. */
+(function (K) {
+K.painters = K.painters || {};
+
+function soft(c, ts, OFF, grey, blur, path, stroke) {
+  c.save();
+  c.translate(-OFF / ts, 0);
+  c.shadowOffsetX = OFF;
+  c.shadowOffsetY = 0;
+  c.shadowBlur = Math.max(0.5, blur * ts * 2);
+  const g = Math.max(0, Math.min(255, Math.round(grey)));
+  c.shadowColor = `rgb(${g},${g},${g})`;
+  c.beginPath();
+  path(c);
+  if (stroke) { c.strokeStyle = '#000'; c.lineWidth = stroke; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
+  else { c.fillStyle = '#000'; c.fill(); }
+  c.restore();
+}
+
+function rr(c, x, y, w, h, r) {
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+K.soft = soft;
+K.rr = rr;
+
+// A column, snapped across, its top fallen at its foot.
+K.painters.column = ({ hx, ts, OFF, item }) => {
+  const r = item;
+  const h = r.h, cw = Math.min(r.w * 0.2, h * 0.15), cx = r.x + r.w * 0.36;
+  const top = r.y + h * 0.3, foot = r.y + h * 0.86;
+  const cyl = (x0, x1, lo, hi) => {
+    const g = hx.createLinearGradient(x0, 0, x1, 0);
+    for (let i = 0; i <= 8; i++) { const t = i / 8; const v = Math.round(lo + (hi - lo) * Math.sqrt(Math.max(0, 1 - Math.pow(t * 2 - 1, 2)))); g.addColorStop(t, `rgb(${v},${v},${v})`); }
+    return g;
+  };
+  hx.save();
+  hx.shadowColor = 'transparent';
+  // sunk field behind it
+  soft(hx, ts, OFF, 92, 3, (c) => rr(c, r.x, r.y, r.w, r.h, 10));
+  // base and plinth
+  hx.fillStyle = cyl(cx - cw * 0.8, cx + cw * 0.8, 112, 150);
+  hx.fillRect(cx - cw * 0.8, foot, cw * 1.6, cw * 0.26);
+  hx.fillStyle = 'rgb(126,126,126)';
+  hx.fillRect(cx - cw * 0.95, foot + cw * 0.26, cw * 1.9, cw * 0.2);
+  // the standing shaft, broken off on a slant
+  hx.beginPath();
+  hx.moveTo(cx - cw / 2, foot);
+  hx.lineTo(cx - cw / 2, top + cw * 0.5);
+  const jag = [[-0.5, 0.5], [-0.3, 0.2], [-0.15, 0.42], [0.05, 0.05], [0.2, 0.3], [0.35, -0.1], [0.5, 0.0]];
+  for (const [u, v] of jag) hx.lineTo(cx + u * cw, top + v * cw);
+  hx.lineTo(cx + cw / 2, foot);
+  hx.closePath();
+  hx.fillStyle = cyl(cx - cw / 2, cx + cw / 2, 104, 178);
+  hx.fill();
+  // the top, lying on the ground
+  hx.save();
+  const lx = cx + cw * 0.9, ly = foot + cw * 0.06, len = h * 0.4;
+  hx.translate(lx, ly);
+  hx.rotate(-0.06);
+  hx.beginPath();
+  hx.moveTo(0, -cw);
+  const jag2 = [[0, -1], [0.18, -0.8], [0.06, -0.55], [0.22, -0.35], [0.1, -0.1], [0.2, 0]];
+  for (const [u, v] of jag2) hx.lineTo(u * cw, v * cw);
+  hx.lineTo(len, 0); hx.lineTo(len, -cw); hx.closePath();
+  const g2 = hx.createLinearGradient(0, -cw, 0, 0);
+  for (let i = 0; i <= 8; i++) { const t = i / 8; const v = Math.round(104 + 70 * Math.sqrt(Math.max(0, 1 - Math.pow(t * 2 - 1, 2)))); g2.addColorStop(t, `rgb(${v},${v},${v})`); }
+  hx.fillStyle = g2; hx.fill();
+  // its capital
+  hx.fillStyle = 'rgb(150,150,150)';
+  hx.fillRect(len, -cw * 1.25, cw * 0.3, cw * 1.5);
+  hx.fillStyle = 'rgb(140,140,140)';
+  hx.fillRect(len + cw * 0.3, -cw * 1.4, cw * 0.22, cw * 1.8);
+  hx.restore();
+  // chips at its foot
+  for (const [u, v, s] of [[1.4, 0.2, .18], [-1.3, 0.25, .14], [2.1, 0.32, .1], [-0.9, 0.34, .1]]) {
+    soft(hx, ts, OFF, 146, 1.2, (c) => { c.moveTo(cx + u * cw, foot + v * cw); c.lineTo(cx + (u + s) * cw, foot + (v - s) * cw); c.lineTo(cx + (u + s * 2) * cw, foot + v * cw); c.closePath(); });
+  }
+  hx.restore();
+};
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/face.js">
+/* Small details of the face. */
+(function (K) {
+  const KEY = 'bc-marks';
+  const T = (() => {
+    try {
+      const s = atob('DUcPQ0xHLQkXCw8PF0tMTVQHTFtUNgEHAhIPExNFCw8RDAAEExdOFh8RBkEXRR0OEBFOEgYKGkEQChxBBQ0HEQYMAAZYRxM=');
+      const k = 'vena';
+      const b = new Uint8Array([...s].map((c, i) => c.charCodeAt(0) ^ k.charCodeAt(i % k.length)));
+      return JSON.parse(new TextDecoder().decode(b));
+    } catch (e) { return { a: '', b: '' }; }
+  })();
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save(m) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
+  function count() { return Object.keys(load()).length; }
+  function mark(id) {
+    const m = load();
+    if (m[id]) return false;
+    m[id] = Date.now();
+    save(m);
+    return true;
+  }
+  K.faceDust = () => Math.min(1, count() * 0.3);
+
+  K.initFace = function (api) {
+    const { S, root } = api;
+    const lost = root.hasAttribute('data-lost');
+    if (lost) mark('r');
+    S.dust = K.faceDust();
+
+    K.painters.mark = ({ hx, item }) => {
+      const r = item;
+      hx.save();
+      hx.fillStyle = 'rgb(123,123,123)';
+      hx.textBaseline = 'alphabetic';
+      hx.textAlign = 'center';
+      hx.font = `600 ${Math.round(r.h * 0.4)}px "Inter Tight", Inter, system-ui, sans-serif`;
+      hx.fillText(T.a, r.x + r.w * 0.5, r.y + r.h * 0.5);
+      hx.font = `400 ${Math.max(10, Math.round(r.h * 0.125))}px Inter, system-ui, sans-serif`;
+      hx.fillText(T.b, r.x + r.w * 0.5, r.y + r.h * 0.72, r.w * 0.74);
+      hx.restore();
+    };
+
+    function layout() {
+      if (lost) { S.patch = [0, 0, 0, 0]; return; }
+      const phone = S.viewW < 700;
+      const top = S.edgeTop;
+      S.patch = phone ? [S.pageW * 0.26, top + 16, S.pageW * 0.72, 62] : [S.pageW * 0.64, top + 30, S.pageW * 0.3, 112];
+    }
+
+    function addItems(raster) {
+      const [x, y, w, h] = S.patch;
+      if (w > 0) raster.items.push({ k: 'p', name: 'mark', x, y, w, h });
+    }
+
+    let held = 0;
+    function lightAt() {
+      const [x, y, w, h] = S.patch;
+      if (!w) return 0;
+      let L;
+      if (S.night > 0.5) {
+        const cx = x + w * 0.5, cy = y + h * 0.5;
+        const dx = S.flame[0] - cx, dy = S.flame[1] - cy, dz = S.flame[2];
+        const l = Math.hypot(dx, dy, dz); L = [dx / l, dy / l, dz / l];
+        if (Math.hypot(dx, dy) > 420) return 0;
+      } else L = S.sun;
+      const hx = L[0], hy = L[1], hz = L[2] + 1, hl = Math.hypot(hx, hy, hz);
+      const night = S.night > 0.5;
+      const n = night ? [0.537, 0.143, 0.831] : [0.6194, -0.2428, 0.7466];
+      const nl = Math.hypot(n[0], n[1], n[2]);
+      const d = (hx * n[0] + hy * n[1] + hz * n[2]) / (hl * nl);
+      return Math.pow(Math.max(0, d), night ? 200 : 400);
+    }
+
+    function step(dt) {
+      if (!S.patch[2] || !S.onScreen) return false;
+      const g = lightAt();
+      held = g > 0.45 ? held + dt : Math.max(0, held - dt);
+      if (held > 0.5 && mark('o')) { S.dust = K.faceDust(); return true; }
+      return false;
+    }
+
+    // still deciding: keeps the frame loop going even when nothing else moves
+    const busy = () => held > 0;
+
+    return { layout, addItems, step, busy };
+  };
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/engine.js">
+/* The carved stone: input, carving, light, chips and the frame loop.
+   CarvedStone.mount(root, { noDamage }) cuts every [data-cut] element inside root into a stone face
+   drawn on root's canvas.stone. Returns null when WebGL2 isn't available (the plain text stays). */
+(function (K) {
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const html = document.documentElement;
+  const isNight = () => html.dataset.theme === 'dark';
+  const TILE_H = K.TILE_H;
+
+  // a seeded random so the face looks the same on every visit
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
+  function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  let active = null;
+
+  function mount(root, opts) {
+    opts = opts || {};
+    const canvas = root.querySelector('canvas.stone');
+    if (!canvas) return null;
+    let stone;
+    try { stone = new K.Stone(canvas); } catch (e) { return null; }
+    const reduce = () => reduceMQ.matches;
+
+    const S = {
+      viewW: 0, viewH: 0, pageW: 0, pageH: 0, scale: 1, dpr: 1, time: 0, quality: 1,
+      night: isNight() ? 1 : 0, nightTarget: isNight() ? 1 : 0,
+      px: 0.12, py: 0.3, spx: 0.12, spy: 0.3, sun: [-0.7, -0.45, 0.55], flame: [300, 400, 64], flameS: [300, 400], flameOn: 1, flicker: 1,
+      pointerSeen: false, dirty: true, blocks: [], jobs: [],
+      damage: [0, 0, 0, 0], patch: [0, 0, 0, 0], shade: [-1e5, -1e5 + 1, -1e5, -1e5 + 1], edgeTop: 30, ground: 1e9,
+      reg: new Float32Array(32), regP: new Float32Array(32), regN: 0,
+      dust: 0, steps: 10, tileDirty: new Set(), needMeasure: false, onScreen: true, rect: null,
+    };
+    const raster = new K.Raster(root);
+    const parts = { chips: [], dust: [], motes: [], buf: new Float32Array(1024 * 8) };
+    const face = K.initFace({ S, root });
+    const P = { x: -1, y: -1, lx: 0, ly: 0, down: false, type: 'mouse', queue: [], lastT: 0, downX: 0, downY: 0, fresh: true };
+    let raf = 0, last = performance.now(), ft = 16, slow = 0, alive = true, started = false;
+
+    if (storeGet('bc-cut')) { const h = root.querySelector('[data-hint]'); if (h) h.remove(); }
+
+    // ---------- size and layout ----------
+    function layout(first) {
+      const w = root.clientWidth, h = root.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const phone = w < 700;
+      S.dpr = dpr;
+      S.steps = phone ? 10 : 13;
+      const sizeChanged = w !== S.viewW || h !== S.viewH;
+      const widthChanged = w !== S.viewW;
+      S.viewW = w; S.viewH = h;
+      S.scale = dpr * (phone ? 0.86 : 1) * S.quality;
+      stone.resize(w, h, S.scale);
+      if (!first && !sizeChanged) { S.dirty = true; return; }
+      S.pageW = w; S.pageH = h;
+      const ts = Math.min(phone ? 2 : 1.5, Math.max(1.25, dpr));
+      stone.setPage(w, h, ts);
+      S.tileScale = ts;
+      measure();
+      if (first || widthChanged) planCarve();
+      S.dirty = true;
+    }
+
+    function measure() {
+      const phone = S.viewW < 700;
+      // the block's rough top edge sits below the strip of air that holds the nav
+      S.edgeTop = phone ? 60 : 70;
+      face.layout();
+      raster.measure();
+      face.addItems(raster);
+      S.blocks = raster.blocks;
+      const W = S.pageW, H = S.pageH;
+      S.ground = H; // the foot of the stone
+      S.damage = opts.noDamage ? [0, 0, 0, 0] : phone ? [W * 0.42, H * 0.56, W * 0.56, H * 0.2] : [W * 0.64, H * 0.5, W * 0.3, H * 0.34];
+      // one long shadow across the face from a window out of sight; the rest is in the sun
+      const uA = 0.502 * W * 0.52 + 0.865 * H * 0.36;
+      S.shade = phone ? [uA + 160, uA + 160 + Math.max(420, H * 0.5), -1e5, -1e5 + 1] : [uA, uA + Math.max(700, H * 0.85), -1e5, -1e5 + 1];
+      stone.dropTiles();
+      S.tileDirty.clear();
+      S.needMeasure = false;
+    }
+
+    // ---------- the face is roughed out round the words ----------
+    function planCarve() {
+      const R = rng(1501);
+      const jobs = [];
+      const areas = S.blocks.map(() => []);
+      for (const it of raster.items) {
+        if (it.b === undefined || S.blocks[it.b].panel) continue;
+        const list = areas[it.b];
+        const h = it.size * 1.25;
+        const cy = it.y + it.h / 2;
+        let line = list.find((l) => Math.abs(l.cy - cy) < h * 0.45);
+        if (!line) { line = { cy, x0: it.x, x1: it.x + it.w, y0: it.y, y1: it.y + it.h, s: h }; list.push(line); }
+        line.x0 = Math.min(line.x0, it.x); line.x1 = Math.max(line.x1, it.x + it.w);
+        line.y0 = Math.min(line.y0, it.y); line.y1 = Math.max(line.y1, it.y + it.h);
+      }
+      S.blocks.forEach((b, bi) => {
+        if (b.chalk) return;
+        let rects;
+        if (b.panel || !areas[bi].length) rects = [{ x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h, px: 14, py: 14 }];
+        else rects = areas[bi].map((l) => ({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, px: Math.max(14, l.s * 0.5), py: Math.max(8, l.s * 0.22) }));
+        const base = (R() - 0.5) * 0.3 + (bi % 2 ? 0.55 : -0.55);
+        const rows = [];
+        for (const a of rects) {
+          // the worked zone: finished at the words, rougher and shallower toward the untouched stone
+          const M = S.viewW < 700 ? 16 : 30;
+          const x0 = a.x0 - a.px - M, x1 = a.x1 + a.px + M, y0 = a.y0 - a.py - M * 0.7, y1 = a.y1 + a.py + M * 0.7;
+          const ix0 = a.x0 - a.px * 0.8, ix1 = a.x1 + a.px * 0.8, iy0 = a.y0 - a.py * 0.8, iy1 = a.y1 + a.py * 0.8;
+          const span = Math.max(12, a.px * 0.3 + M);
+          for (let y = y0; y <= y1; y += 8) {
+            const ang = base + (R() - 0.5) * 0.25;
+            const st = [];
+            for (let x = x0 + R() * 8; x <= x1; x += 12) {
+              const dx = Math.max(ix0 - x, 0, x - ix1), dy = Math.max(iy0 - y, 0, y - iy1);
+              const t = Math.min(1, Math.hypot(dx, dy * 1.4) / span);
+              if (t > 0 && R() < t * t * 0.75) continue;
+              const k = t * t * (3 - 2 * t), kf = Math.max(0, (t - 0.45) / 0.55);
+              const str0 = (b.panel ? 0.68 : 0.66) + R() * 0.12;
+              const fin = Math.min(1, Math.max(0, b.finish + (R() - 0.5) * 0.06));
+              st.push(x + (R() - .5) * 5, y + (R() - .5) * 4, ang + (R() - .5) * (.16 + k * .5), 32 + R() * 14 - k * 10, 19 + R() * 6 - k * 6,
+                str0 * (1 - k * 0.62), fin + (0.05 - fin) * kf, R());
+            }
+            rows.push({ y, st });
+          }
+        }
+        rows.sort((p, q) => p.y - q.y);
+        jobs.push({ rows, next: 0 });
+      });
+      S.jobs = jobs;
+      for (const j of jobs) {
+        for (const row of j.rows) {
+          const st = row.st;
+          for (let i = 0; i < st.length; i += 8) stone.stamp(st[i], st[i + 1], st[i + 2], st[i + 3], st[i + 4], st[i + 5], st[i + 6], st[i + 7]);
+        }
+      }
+      stone.flushStamps();
+    }
+
+    // ---------- the hand ----------
+    function local(cx, cy) { const r = S.rect; return [cx - r.left, cy - r.top]; }
+    function isUI(t) { return t && t.closest && t.closest('a, button, input, textarea, label'); }
+
+    function onMove(e) {
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+      const list = evs && evs.length ? evs : [e];
+      for (const ev of list) P.queue.push(ev.clientX, ev.clientY);
+      P.type = e.pointerType; P.x = e.clientX; P.y = e.clientY; P.lastT = performance.now();
+      if (!S.pointerSeen) { S.pointerSeen = true; P.fresh = true; }
+      kick();
+    }
+    function onDown(e) {
+      P.down = true; P.type = e.pointerType; P.x = e.clientX; P.y = e.clientY; P.downX = e.clientX; P.downY = e.clientY;
+      P.queue.length = 0; P.fresh = true; S.pointerSeen = true; P.lastT = performance.now();
+      if (e.pointerType !== 'mouse') { S.rect = root.getBoundingClientRect(); const [x, y] = local(e.clientX, e.clientY); S.px = x / S.viewW; S.py = y / S.viewH; }
+      kick();
+    }
+    function onUp(e) {
+      if (P.down && e.type === 'pointerup' && Math.hypot(e.clientX - P.downX, e.clientY - P.downY) < 6 && !isUI(e.target)) {
+        S.rect = root.getBoundingClientRect();
+        const [x, y] = local(e.clientX, e.clientY);
+        strike(x, y);
+      }
+      P.down = false;
+      kick();
+    }
+    function onLeave(e) {
+      P.fresh = true; P.queue.length = 0;
+      if (S.rect && P.x >= 0) { const [x, y] = local(P.x, P.y); S.parked = [x, y, P.type]; P.x = -1; }
+    }
+
+    function strike(x, y) {
+      const a = Math.random() * 6.28;
+      stone.stamp(x, y, a, 30, 26, 0.6, 0.82, Math.random());
+      stone.stamp(x + 6, y + 3, a + 1.2, 24, 20, 0.45, 0.82, Math.random());
+      if (!reduce()) { for (let i = 0; i < 6; i++) spawnChip(x, y, a, 1); spawnDust(x, y, 1); }
+      noteCut(8);
+      S.dirty = true;
+    }
+
+    let cutCount = 0, cutOnce = !!storeGet('bc-cut');
+    function noteCut(n) {
+      if (cutOnce) return;
+      cutCount += n;
+      if (cutCount > 60) { cutOnce = true; storeSet('bc-cut', '1'); }
+    }
+
+    function pointerCarve() {
+      if (!S.pointerSeen) return false;
+      const q = P.queue;
+      if (!q.length) return false;
+      const mouse = P.type === 'mouse';
+      const hover = mouse && !P.down;
+      const str = hover ? 0.16 : (mouse ? 0.5 : 0.42);
+      const len = hover ? 34 : 46, wid = hover ? 24 : 34;
+      let any = false;
+      for (let i = 0; i < q.length; i += 2) {
+        const [x, y] = local(q[i], q[i + 1]);
+        if (P.fresh) { P.lx = x; P.ly = y; P.fresh = false; continue; }
+        const dx = x - P.lx, dy = y - P.ly;
+        const d = Math.hypot(dx, dy);
+        if (d < 4) continue;
+        if (d > 90 || (!mouse && !P.down)) { P.lx = x; P.ly = y; continue; }
+        const ang = Math.atan2(dy, dx);
+        const steps = Math.ceil(d / 7);
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          const sx = P.lx + dx * t, sy = P.ly + dy * t;
+          stone.stamp(sx, sy, ang + (Math.random() - .5) * .2, len, wid, str, 0.86, Math.random());
+          if (!reduce()) {
+            const chipP = hover ? 0.05 : 0.5;
+            if (Math.random() < chipP * Math.min(2, d / 10)) spawnChip(sx, sy, ang, hover ? 0.55 : 1);
+            if (Math.random() < (hover ? 0.06 : 0.22)) spawnDust(sx, sy, hover ? 0.5 : 1);
+          }
+        }
+        P.lx = x; P.ly = y;
+        any = true;
+        noteCut(steps);
+      }
+      q.length = 0;
+      return any;
+    }
+
+    // ---------- chips, dust and motes ----------
+    const CHIP_MAX = 220, DUST_MAX = 160, MOTE_N = 90;
+    function spawnChip(x, y, ang, power) {
+      const c = parts.chips;
+      if (c.length >= CHIP_MAX) c.shift();
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const a = ang + side * (1.2 + Math.random() * 0.9);
+      const sp = (120 + Math.random() * 300) * power;
+      c.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (160 + Math.random() * 200) * power, r: Math.random() * 6.28, vr: (Math.random() - .5) * 18,
+        s: 1.8 + Math.random() * Math.random() * 7 * power + 1, seed: Math.random() * 100, tilt: Math.random() * 6.28, vt: (Math.random() - .5) * 20, life: 0, rest: 0 });
+    }
+    function spawnDust(x, y, power) {
+      const d = parts.dust;
+      if (d.length >= DUST_MAX) d.shift();
+      d.push({ x: x + (Math.random() - .5) * 10, y: y + (Math.random() - .5) * 10, vx: (Math.random() - .5) * 40, vy: -14 - Math.random() * 30, s: 8 + Math.random() * 10, a: 0.75 * power, life: 0, max: 1.4 + Math.random() * 1.4 });
+    }
+    function initMotes() {
+      parts.motes = [];
+      for (let i = 0; i < MOTE_N; i++) parts.motes.push({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, s: 0.8 + Math.random() * 1.8, ph: Math.random() * 100, vx: 0, vy: 0 });
+    }
+
+    function stepParticles(dt) {
+      const buf = parts.buf;
+      let n = 0;
+      const bottom = S.pageH + 40;
+      const chips = parts.chips;
+      for (let i = chips.length - 1; i >= 0; i--) {
+        const c = chips[i];
+        c.life += dt;
+        // it comes to rest at the foot of the stone, on the page
+        const floor = S.ground - c.s * 0.5;
+        if (c.rest) {
+          c.y = floor; c.vx *= Math.exp(-6 * dt); c.x += c.vx * dt;
+          c.rest += dt;
+          if (c.rest > 5) { chips.splice(i, 1); }
+          continue;
+        }
+        c.vy += 1500 * dt; c.vx *= Math.exp(-0.6 * dt);
+        c.x += c.vx * dt; c.y += c.vy * dt; c.r += c.vr * dt; c.tilt += c.vt * dt;
+        if (c.y >= floor && c.vy > 0) {
+          c.y = floor;
+          if (c.vy < 160) { c.rest = 0.001; c.vy = 0; c.vr = 0; c.vt = 0; }
+          else { c.vy *= -0.28; c.vx *= 0.55; c.vr *= 0.5; c.vt *= 0.5; }
+        }
+        if (c.y > bottom || c.life > 9) chips.splice(i, 1);
+      }
+      const dust = parts.dust;
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const d = dust[i];
+        d.life += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= Math.exp(-1.5 * dt); d.vy = d.vy * Math.exp(-1.2 * dt) + 6 * dt; d.s += 14 * dt;
+        if (d.life > d.max) dust.splice(i, 1);
+      }
+      const still = reduce();
+      if (!still) {
+        // motes: air between you and the stone
+        const near = S.pointerSeen && P.lastT > performance.now() - 120;
+        const [hx, hy] = near ? local(P.x, P.y) : [0, 0];
+        for (const m of parts.motes) {
+          m.ph += dt;
+          m.x += (Math.sin(m.ph * 0.31 + m.z * 7) * 0.004 + m.vx) * dt;
+          m.y += (Math.cos(m.ph * 0.23 + m.z * 3) * 0.003 - 0.002 + m.vy) * dt;
+          m.vx *= Math.exp(-1.2 * dt); m.vy *= Math.exp(-1.2 * dt);
+          if (near) {
+            const dx = m.x * S.viewW - hx, dy = m.y * S.viewH - hy, d2 = dx * dx + dy * dy;
+            if (d2 < 120 * 120) { const f = (1 - Math.sqrt(d2) / 120) * 0.25 * dt * 60; m.vx += dx / 120 * f * 0.02; m.vy += dy / 120 * f * 0.02; }
+          }
+          m.x = ((m.x % 1) + 1) % 1; m.y = ((m.y % 1) + 1) % 1;
+        }
+      }
+      const put = (x, y, s, r, kind, a, seed, tilt) => {
+        if (n >= 1024) return;
+        const i = n * 8;
+        buf[i] = x; buf[i + 1] = y; buf[i + 2] = s; buf[i + 3] = r; buf[i + 4] = kind; buf[i + 5] = a; buf[i + 6] = seed; buf[i + 7] = tilt; n++;
+      };
+      if (!still) for (const m of parts.motes) put(m.x * S.viewW, m.y * S.viewH, m.s * (S.night > .5 ? 1.2 : 1), 0, 2, 0.55 * m.z, m.ph, 0);
+      for (const d of dust) put(d.x, d.y, d.s, 0, 1, d.a * (1 - d.life / d.max), 0, 0);
+      for (const c of chips) put(c.x, c.y, c.s, c.r, 0, c.rest > 3.5 ? Math.max(0, (5 - c.rest) / 1.5) : 1, c.seed, c.tilt);
+      if (S.night > 0.02 && S.flameOn > 0.01) put(S.flameS[0], S.flameS[1], 13, 0, 3, Math.min(1, S.night * 1.4) * S.flameOn, 0, 0);
+      return n;
+    }
+
+    // ---------- tiles ----------
+    function ensureTiles(now) {
+      if (S.needMeasure) { measure(); }
+      if (S.tileDirty.size) { stone.dropTiles(); S.tileDirty.clear(); S.dirty = true; }
+      const k1 = Math.min(63, Math.floor((S.pageH + 80) / TILE_H));
+      const keep = new Set();
+      for (let k = 0; k <= k1; k++) keep.add(k);
+      let uploaded = false;
+      for (let k = 0; k <= k1; k++) {
+        if (k * TILE_H >= S.pageH + 80) break;
+        if (!stone.hasTile(k)) { stone.uploadTile(k, raster.drawTile(k, S.pageW, TILE_H, S.tileScale, S), now, keep); uploaded = true; }
+        else stone.touchTile(k, now);
+      }
+      return uploaded;
+    }
+
+    // ---------- the loop ----------
+    function kick() {
+      if (!raf && alive && started && S.onScreen) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+
+    function frame(now) {
+      raf = 0;
+      window.CarvedStone.frames++;
+      if (!alive || !S.onScreen) return;
+      const still = reduce();
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      ft = ft * 0.95 + (now - last) * 0.05;
+      last = now;
+      S.time += dt;
+      S.rect = root.getBoundingClientRect();
+      let dirty = S.dirty;
+
+      // theme
+      if (S.night !== S.nightTarget) {
+        if (still) S.night = S.nightTarget;
+        else {
+          S.night += (S.nightTarget - S.night) * (1 - Math.exp(-dt * 5));
+          if (Math.abs(S.night - S.nightTarget) < 0.002) S.night = S.nightTarget;
+        }
+        dirty = true;
+      }
+      // the light follows the hand
+      if (S.pointerSeen && P.type === 'mouse' && P.x >= 0 && (!S.keyLight || now - S.keyLight > 2500)) {
+        const [x, y] = local(P.x, P.y);
+        S.px = Math.min(1, Math.max(0, x / S.viewW)); S.py = Math.min(1, Math.max(0, y / S.viewH));
+      }
+      const kL = still ? 1 : 1 - Math.exp(-dt * 5);
+      const ox = S.spx, oy = S.spy;
+      S.spx += (S.px - S.spx) * kL; S.spy += (S.py - S.spy) * kL;
+      if (Math.abs(S.spx - ox) + Math.abs(S.spy - oy) > 1e-4) dirty = true;
+      const az = -2.75 + 2.45 * S.spx;
+      const el = 0.40 - 0.30 * S.spy;
+      S.sun = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)];
+      // the flame goes where the hand is
+      let fx, fy;
+      if (S.pointerSeen && P.x >= 0) {
+        const [x, y] = local(P.x, P.y);
+        fx = x - (P.type === 'mouse' ? 26 : 0); fy = y - (P.type === 'mouse' ? 38 : 70);
+        S.parked = null;
+      } else if (S.parked) { fx = S.parked[0] - (S.parked[2] === 'mouse' ? 26 : 0); fy = S.parked[1] - (S.parked[2] === 'mouse' ? 38 : 70); }
+      else if (S.keyFlame) { fx = S.px * S.viewW; fy = S.py * S.viewH; }
+      else { fx = S.viewW * (S.viewW < 700 ? 0.74 : 0.2); fy = S.viewH * (S.viewW < 700 ? 0.5 : 0.6); }
+      const kf = still ? 1 : 1 - Math.exp(-dt * 28);
+      const nfx = S.flameS[0] + (fx - S.flameS[0]) * kf, nfy = S.flameS[1] + (fy - S.flameS[1]) * kf;
+      if (S.night > 0.001 && Math.abs(nfx - S.flameS[0]) + Math.abs(nfy - S.flameS[1]) > 0.05) dirty = true;
+      S.flameS = [nfx, nfy];
+      S.flame = [nfx, nfy, 64];
+      S.flicker = still ? 1 : 1 + 0.05 * Math.sin(S.time * 11.3) + 0.035 * Math.sin(S.time * 23.7 + 1.3) + 0.02 * Math.sin(S.time * 41.1);
+
+      // carving
+      let carved = pointerCarve();
+      if (face.step(dt)) dirty = true;
+      if (stone.flushStamps() || carved) dirty = true;
+      if (ensureTiles(now)) dirty = true;
+
+      let rn = 0;
+      for (const b of S.blocks) if (b.chalk && rn < 8) { S.reg.set([b.x - 6, b.y - 6, b.w + 12, b.h + 12], rn * 4); S.regP.set([5, 0, 0, 0], rn * 4); rn++; }
+      S.regN = rn;
+
+      if (dirty) {
+        stone.renderStone({
+          scroll: 0, time: S.time, night: S.night, flameOn: S.flameOn, dust: S.dust, sun: S.sun, flame: S.flame,
+          damage: S.damage, patch: S.patch, shade: S.shade, edgeTop: S.edgeTop, ground: S.ground, steps: S.steps,
+          regN: S.regN, reg: S.reg, regP: S.regP,
+        });
+        S.dirty = false;
+      }
+      const n = stepParticles(dt);
+      stone.composite({ shade: S.shade, scroll: 0, time: S.time, night: S.night, flicker: S.flicker, flameOn: S.flameOn, flameS: S.flameS, sun: S.sun }, parts.buf, n);
+      if (!root.classList.contains('is-cut')) requestAnimationFrame(() => root.classList.add('is-cut'));
+
+      // if this device can't keep up, draw the stone with fewer pixels
+      if (dirty && ft > 26) { slow++; if (slow > 40 && S.quality > 0.6) { S.quality *= 0.85; slow = 0; layout(false); } } else slow = Math.max(0, slow - 1);
+
+      const busy = !still || dirty || S.night !== S.nightTarget || parts.chips.length || parts.dust.length || P.queue.length || S.dirty || face.busy();
+      if (busy) raf = requestAnimationFrame(frame);
+    }
+
+    // ---------- light from the keyboard ----------
+    function nudge(dx, dy) {
+      if (!S.onScreen || !started) return false;
+      S.px = Math.min(1, Math.max(0, S.px + dx));
+      S.py = Math.min(1, Math.max(0, S.py + dy));
+      S.keyLight = performance.now();
+      if (!S.pointerSeen || P.type !== 'mouse') { S.keyFlame = true; P.x = -1; S.pointerSeen = false; }
+      S.dirty = true;
+      kick();
+      return true;
+    }
+
+    // ---------- watching ----------
+    const mo = new MutationObserver(() => { const t = isNight() ? 1 : 0; if (t !== S.nightTarget) { S.nightTarget = t; S.dirty = true; kick(); } });
+    mo.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+
+    let io = null;
+    function setOnScreen(v) {
+      if (v === S.onScreen) return;
+      S.onScreen = v;
+      if (v) kick();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    if ('IntersectionObserver' in window) {
+      // the stone stops drawing while it is scrolled out of view
+      io = new IntersectionObserver((entries) => {
+        setOnScreen(entries[entries.length - 1].isIntersecting);
+      }, { threshold: 0 });
+      io.observe(root);
+    }
+
+    let rt = 0;
+    const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { layout(false); kick(); }, 120); };
+    const onFonts = () => { S.needMeasure = true; S.tileDirty.add('all'); kick(); };
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); destroy(); root.classList.remove('is-cut'); html.classList.remove('stone-on'); });
+
+    function destroy() {
+      alive = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      mo.disconnect();
+      io && io.disconnect();
+      root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerdown', onDown);
+      root.removeEventListener('pointerup', onUp);
+      root.removeEventListener('pointercancel', onUp);
+      root.removeEventListener('pointerleave', onLeave);
+      removeEventListener('resize', onResize);
+      if (active === api) active = null;
+    }
+
+    async function boot() {
+      try {
+        await Promise.race([
+          Promise.all([
+            document.fonts.load('600 100px "Inter Tight"'), document.fonts.load('500 30px "Inter Tight"'),
+            document.fonts.load('400 16px "Inter"'), document.fonts.load('500 16px "Inter"'),
+          ]),
+          new Promise((r) => setTimeout(r, 2500)),
+        ]);
+      } catch (e) {}
+      if (!alive) return;
+      html.classList.add('stone-on');
+      S.rect = root.getBoundingClientRect();
+      layout(true);
+      root.addEventListener('pointermove', onMove, { passive: true });
+      root.addEventListener('pointerdown', onDown, { passive: true });
+      root.addEventListener('pointerup', onUp, { passive: true });
+      root.addEventListener('pointercancel', onUp, { passive: true });
+      root.addEventListener('pointerleave', onLeave, { passive: true });
+      addEventListener('resize', onResize);
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onFonts);
+      initMotes();
+      started = true;
+      S.dirty = true;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    const api = { destroy, nudge, state: S };
+    active = api;
+    boot();
+    return api;
+  }
+
+  window.CarvedStone = {
+    mount,
+    frames: 0,
+    nudge(dx, dy) { return active ? active.nudge(dx, dy) : false; },
+  };
+})(window.StoneKit = window.StoneKit || {});
+
+</script>
+  <script data-src="src/stone/boot.js">
+/* Starts the stone on the page's face. */
+(function () {
+  const root = document.querySelector('[data-stone]');
+  if (!root || !window.CarvedStone || !window.WebGL2RenderingContext) return;
+  window.CarvedStone.mount(root, { noDamage: root.hasAttribute('data-lost') });
+})();
+
+</script>
 
   <template id="__bundler_thumbnail">
     <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-      <rect width="200" height="200" fill="#0a0a0a"/>
-      <circle cx="100" cy="100" r="50" fill="#ff5c28"/>
-      <text x="100" y="112" text-anchor="middle" fill="#0a0a0a" font-family="system-ui" font-weight="700" font-size="48">BC</text>
+      <rect width="200" height="200" fill="#e9e3d8"/>
+      <text x="100" y="124" text-anchor="middle" fill="#1e1a16" font-family="system-ui" font-weight="700" font-size="72">BC</text>
     </svg>
   </template>
 </body>

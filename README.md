@@ -2,6 +2,12 @@
 
 My personal site: selected work, experience, stack and how to reach me. React 18 compiled in the browser by Babel, Lenis for smooth scrolling, and no bundler. GitHub Pages builds and deploys it on every push to `main`.
 
+## The stone at the top
+
+The page opens on a block of marble with my name cut into it. Move across it (or swipe on a phone) and the stone comes away under your hand, chips and dust falling; by night the only light is a candle that follows the pointer. The theme button switches between morning and night for the whole page. It's plain WebGL2 in `src/stone/` (no libraries), drawn only while the stone is on screen. Without WebGL2, or with reduced motion, the name and the page are still all there.
+
+A note before reading the source: it spoils a few small things on the page.
+
 ## Run it locally
 
 ```bash

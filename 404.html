@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Not here — Bhavya Chanana</title>
+  <meta name="robots" content="noindex" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // This page is served for any missing address, at any depth, so everything it loads is resolved from the site's root.
+    (function () {
+      var m = location.pathname.match(/^\/portfolio(\/|$)/);
+      var base = location.protocol === 'file:' ? './' : (m ? '/portfolio/' : '/');
+      document.write('<base href="' + base + '">' +
+        '<link rel="preload" href="fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>' +
+        '<link rel="stylesheet" href="styles.css">');
+      var t = null;
+      try { t = localStorage.getItem('bc-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark' && t !== 'cream') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%23e9e3d8'/%3E%3Ctext x='100' y='132' text-anchor='middle' fill='%231e1a16' font-family='system-ui' font-weight='700' font-size='96'%3EBC%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <button type="button" class="theme-btn" id="theme" aria-describedby="theme-help">
+    <span class="theme-glyph" aria-hidden="true"></span>
+    <span class="theme-label">Night</span>
+  </button>
+  <span id="theme-help" class="sr">Switches between morning and night. On the stone, the arrow keys move the light.</span>
+
+  <main>
+    <header class="hero lost" data-stone="lost" data-lost data-finish="0.7">
+      <canvas class="stone" aria-hidden="true"></canvas>
+      <div class="hero-face">
+        <div class="lost-column" data-cut data-panel data-paint="column" role="img" aria-label="A carved column, snapped across, its top lying at its foot."></div>
+        <p class="lost-verse" data-cut lang="it">Rott’è l’alta colonna e ’l verde lauro</p>
+        <h1 class="lost-h" data-cut>This page isn’t here.</h1>
+        <p class="lost-p" data-cut><a href="./">Back to the home page</a></p>
+      </div>
+    </header>
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('theme');
+      var html = document.documentElement;
+      function label() {
+        var night = html.dataset.theme === 'dark';
+        btn.querySelector('.theme-label').textContent = night ? 'Morning' : 'Night';
+        btn.setAttribute('aria-label', night ? 'Switch to morning light' : 'Switch to night light');
+      }
+      label();
+      btn.addEventListener('click', function () {
+        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('bc-theme', html.dataset.theme); } catch (e) {}
+        label();
+      });
+      btn.addEventListener('keydown', function (e) {
+        var k = e.shiftKey ? 0.12 : 0.04;
+        var d = { ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, -k], ArrowDown: [0, k] }[e.key];
+        if (!d || !window.CarvedStone) return;
+        if (window.CarvedStone.nudge(d[0], d[1])) e.preventDefault();
+      });
+    })();
+  </script>
+  <script>
+    document.write(['gl', 'shaders', 'stone', 'raster', 'painters', 'face', 'engine', 'boot']
+      .map(function (n) { return '<script src="src/stone/' + n + '.js"><\/script>'; }).join(''));
+  </script>
+</body>
+</html>

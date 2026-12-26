@@ -1,16 +1,25 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-density="regular">
+<html lang="en" data-theme="light" data-density="regular">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Bhavya Chanana — Software Engineer</title>
   <meta name="description" content="Bhavya Chanana — Software Engineer & ex-CTO. Selected work, experience and stack." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // theme before first paint: a saved choice, else the system's
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('bc-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark' && t !== 'cream') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%230a0a0a'/%3E%3Ctext x='100' y='132' text-anchor='middle' fill='%23ff5c28' font-family='system-ui' font-weight='700' font-size='96'%3EBC%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%23e9e3d8'/%3E%3Ctext x='100' y='132' text-anchor='middle' fill='%231e1a16' font-family='system-ui' font-weight='700' font-size='96'%3EBC%3C/text%3E%3C/svg%3E" />
 
   <link rel="stylesheet" href="styles.css" />
 
@@ -24,7 +33,6 @@
 
   <script type="text/babel" src="tweaks-panel.jsx"></script>
   <script type="text/babel" src="src/core.jsx"></script>
-  <script type="text/babel" src="src/hero.jsx"></script>
   <script type="text/babel" src="src/work.jsx"></script>
   <script type="text/babel" src="src/experience.jsx"></script>
   <script type="text/babel" src="src/skills.jsx"></script>
@@ -34,13 +42,34 @@
   <script type="text/babel" src="src/app.jsx"></script>
 </head>
 <body>
-  <div id="root"></div>
+  <a class="skip" href="#work">Skip to work</a>
+  <div id="nav-root"></div>
+
+  <div class="page">
+    <header id="top" class="hero" data-stone="hero" data-finish="0.62">
+      <canvas class="stone" aria-hidden="true"></canvas>
+      <div class="hero-face">
+        <h1 class="hero-name" data-cut><span>Bhavya</span> <span>Chanana</span></h1>
+        <p class="hero-lede" data-cut>Software engineer in Bengaluru. I build secured-credit infrastructure at Spense, and I’m open to freelance and consulting work.</p>
+        <p class="hero-hint" data-cut data-chalk data-hint aria-hidden="true"><span class="hint-fine">Move across the stone and it comes away.</span><span class="hint-touch">Swipe sideways across the stone to cut it.</span></p>
+      </div>
+    </header>
+    <div id="root"></div>
+  </div>
+
+  <script src="src/stone/gl.js"></script>
+  <script src="src/stone/shaders.js"></script>
+  <script src="src/stone/stone.js"></script>
+  <script src="src/stone/raster.js"></script>
+  <script src="src/stone/painters.js"></script>
+  <script src="src/stone/face.js"></script>
+  <script src="src/stone/engine.js"></script>
+  <script src="src/stone/boot.js"></script>
 
   <template id="__bundler_thumbnail">
     <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-      <rect width="200" height="200" fill="#0a0a0a"/>
-      <circle cx="100" cy="100" r="50" fill="#ff5c28"/>
-      <text x="100" y="112" text-anchor="middle" fill="#0a0a0a" font-family="system-ui" font-weight="700" font-size="48">BC</text>
+      <rect width="200" height="200" fill="#e9e3d8"/>
+      <text x="100" y="124" text-anchor="middle" fill="#1e1a16" font-family="system-ui" font-weight="700" font-size="72">BC</text>
     </svg>
   </template>
 </body>

@@ -5,7 +5,7 @@ const PROJECTS = [
     num: '01',
     year: '2025',
     name: 'Fire & Smoke Detection',
-    desc: 'RGB–thermal fusion model trained on 50K+ aligned pairs with 4-channel input adaptation. 99% detection accuracy with Grad-CAM explainability.',
+    desc: 'RGB–thermal fusion model trained on 50K+ aligned pairs with 4-channel input adaptation and Grad-CAM explainability.',
     tech: ['MobileNetV3', 'PyTorch', 'Grad-CAM', 'Computer Vision'],
     href: 'https://github.com/bhavya-chanana/fire-detection',
   },

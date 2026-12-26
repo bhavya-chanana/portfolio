@@ -7,7 +7,8 @@
  * opened directly (file://), because the browser blocks XHR to local files.
  *
  * This build inlines every .jsx file straight into the HTML as
- * <script type="text/babel"> blocks, so there is nothing to fetch and the
+ * <script type="text/babel"> blocks, and every local plain script (the stone
+ * at the top) as an ordinary <script>, so there is nothing to fetch and the
  * page works anywhere — double-clicked or served. No bundler, no deps.
  */
 const fs = require('fs');
@@ -27,6 +28,14 @@ html = html.replace(re, (match, src) => {
   // Guard against an accidental closing tag inside string literals.
   code = code.replace(/<\/script>/g, '<\\/script>');
   return `<script type="text/babel" data-src="${src}">\n${code}\n</script>`;
+});
+
+// Inline local plain scripts too (the stone at the top): <script src="src/..."></script>
+const plain = /<script\s+src="(?!https?:|\/\/)([^"]+)"><\/script>/g;
+html = html.replace(plain, (match, src) => {
+  let code = fs.readFileSync(path.join(ROOT, src), 'utf8');
+  code = code.replace(/<\/script>/g, '<\\/script>');
+  return `<script data-src="${src}">\n${code}\n</script>`;
 });
 
 fs.writeFileSync(OUT_HTML, html, 'utf8');
